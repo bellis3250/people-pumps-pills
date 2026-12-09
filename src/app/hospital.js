@@ -1,0 +1,1352 @@
+/* People, Pumps, Pills: Levata healthcare 3D experience.
+   Application logic (story, UI, simulation, procedural hospital scene). Built on the Stuck to Scaled engine.
+   THREE is passed in (three r160 + addons); HOOKS connect the render pipeline. */
+/* eslint-disable */
+export function startApp(THREE, HOOKS){
+HOOKS=HOOKS||{};
+(function(){
+'use strict';
+var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+function $(id){ return document.getElementById(id); }
+function fmt(n){ return Math.round(n).toLocaleString('en-US'); }
+
+/* =====================================================================
+   EDIT HERE: SETTINGS
+   Everything you are likely to change in Eloqua lives in this block.
+   Leave a value as '' to show a clearly labeled placeholder instead.
+   ===================================================================== */
+var IMG='https://images.aidc.barcodesinc.com/EloquaImages/clients/BarcodesInc/', WEB='https://images.aidc.barcodesinc.com/Web/BarcodesInc/';
+var SETTINGS = {
+  assets: {
+    logo: IMG+'%7Be6158d51-0d82-4ecf-b541-65699597b337%7D_Levata_Logo_GRD_WHT_RGB.png'
+  },
+  /* Device images from the Eloqua image library; shop links from the healthcare landing page. */
+  products: {
+    hc50: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B1747d1f1-e2e9-4f97-8228-15f64678040d%7D_Zebra_HC50.png',
+    tc53e: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7Ba96ded8a-10cf-41da-9bff-49f1d3155257%7D_tc53-e-transparent.png',
+    tc501: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B08003b6a-c676-40a1-9b63-cc7b4b654d4c%7D_tc501.png',
+    ds8288: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B908afc71-f9d6-428b-9cf9-93c82430984f%7D_400x400_Zebra_DS8288-HC.png',
+    ds8208: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B433140ec-67af-4008-a471-886a3b5114a4%7D_ds8208-hc-photography-website-render-utility-back-right-400-transparent.png',
+    ds55: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7Bc58dfd0d-74e4-4c1b-b12e-948dcaa526dd%7D_400x400-Zebra-HC_0003_ds55-labs-presentation-mount-photography-website-right-3x2-3600.png',
+    zq610: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B99ef16dd-eab0-4e11-b39e-1a006ee48e43%7D_400x400-Zebra-HC_0007_zq610-plus-hc-front-photography-website-3x2-3600x2400.png',
+    omniband: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B22bda1e7-c75c-472f-ad60-eb0e10b00cae%7D_400x400-Zebra-HC_0001_omniband-wristband-photography-website-4x3-800.jpg.imgw.1200.1200.png',
+    tc22r: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B0911c4df-5f8c-48b5-9061-961ad7191d0e%7D_TC22R-v2-transparent.png',
+    rfd40: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7Bbe5a70c6-28c5-427f-abce-9901f02bb6a5%7D_Zebra_RFD40.png',
+    fxr90: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B59d6fa70-711d-44d0-b94e-fe8e4a96934e%7D_4e4cb0c0a0b34e368a62b456ec7b720e.jpg.zoom.jpg',
+    zt411r: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7Ba2d0be82-ece1-4dc7-adaf-3c3aaefe44c2%7D_Zebra_ZT411.png',
+    rfidlabels: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7Ba1e097ba-1bad-496f-9155-f1969d4cd78c%7D_ARC_Certified_RFID_Labels.png',
+    kc401: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B02af9adf-e60b-428d-878d-20d7c3c255a5%7D_Front_Back_of_KC401_Kiosk_Computer_with_Scanner_400x400.png',
+    et401: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B99c22e10-7619-4b56-b56b-cbf6e0e56621%7D_Zebra_ET401.png'
+  },
+  shop: {
+    hc50:'https://www.barcodesinc.com/zebra/hc50.htm', tc53e:'https://www.barcodesinc.com/zebra/tc53e.htm', ds8288:'https://www.barcodesinc.com/zebra/ds8288.htm',
+    ds55:'https://www.barcodesinc.com/zebra/ds5502-lb.htm', zq610:'https://www.barcodesinc.com/zebra/zq610-plus-hc.htm', omniband:'https://www.barcodesinc.com/zebra/omniband.htm'
+  },
+  /* Application photos shown at the top of zone cards (Eloqua image library). */
+  photos: {
+    bedscan: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B5f69be70-1baa-4ec1-9989-3f597e854b64%7D_HC201_Healthcare_Scanning_Patient_Wristband.jpeg',
+    vial: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B370bbb2a-2363-4f2c-a2eb-daacd2c3657f%7D_Nurse_uses_an_HC501_to_scan_a_vial.jpeg',
+    pump: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7Bd036bcc0-97e5-4728-93c5-ae8f769c7867%7D_Nurse_infusion_pump.jpeg',
+    carts: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7Bcecbeb13-2639-4377-8b3a-5387cbc5b06d%7D_Healthcare_crash_carts.jpeg',
+    label: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7Bb7835060-7e21-4d9d-bfd0-90d797f5e42a%7D_Healthcare_Specimen_Label_Application_ZD611t-HC.jpeg',
+    kiosk: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7Bf585e450-0230-4292-afd3-acc97cfddc65%7D_Healthcare_Zebra_KC401_Kiosk_mounted.jpeg',
+    mobility: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B3b344c35-3f71-4e4a-9aaa-7e275837ac63%7D_clinical_mobility_2_hc50.jpeg'
+  },
+  /* Gated asset: the Levata Healthcare Solution Brief already in File Storage. */
+  briefUrl: WEB+'{bf47c133-3494-4959-b49a-dfaf18bdf09d}_LEVATA_Healthcare_Solution_Brief_3.4.26.pdf',
+  linecardUrl: WEB+'{3a8a953e-78e4-42ca-8446-710519d01598}_Levata_Healthcare_Linecard_3.4.26.pdf',
+  /* Booking link for a healthcare specialist. Empty = the form collects the request instead. */
+  bookingUrl: '',
+  privacyUrl: 'https://www.levata.com/privacy-policy',
+  /* Eloqua form: build a blank Eloqua form whose field HTML names match "fields", then fill in formName. */
+  eloqua: {
+    action: 'https://s365128.t.eloqua.com/e/f2', siteId: '365128', formName: '',
+    fields: { firstName:'firstName', company:'company', email:'emailAddress',
+              ask:'hcRequest', stage:'hcWorkflow', maxStage:'hcWorkflowsViewed',
+              zones:'hcZonesOpened', dwell:'hcDwell', tour:'hcTour', breakIt:'hcScanPointOff',
+              utmSource:'utm_source', utmMedium:'utm_medium', utmCampaign:'utm_campaign', utmContent:'utm_content', channel:'hcChannel' }
+  },
+  campaign: 'hc-people-pumps-pills',
+  showPlaceholders: true,     /* set false at launch to hide modules still missing inputs */
+  showCaptureSummary: false,  /* true shows visitors the engagement data captured (internal demo only) */
+  introOnLoad: true
+};
+(function merge(a,b){ for(var k in b){ if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object') merge(a[k],b[k]); else a[k]=b[k]; } })(SETTINGS, window.S2S_CONFIG||{});
+var A = SETTINGS.assets;
+var QS = (function(){ var o={}; try{ location.search.replace(/^\?/,'').split('&').forEach(function(p){ if(!p) return; var kv=p.split('='); o[decodeURIComponent(kv[0])]=decodeURIComponent((kv[1]||'').replace(/\+/g,' ')); }); }catch(e){} return o; })();
+var KIOSK = QS.kiosk==='1';
+function has(v){ return v!=null && String(v).trim()!==''; }
+function phOn(){ return SETTINGS.showPlaceholders; }
+
+/* analytics: pushes to GTM dataLayer, gtag and Eloqua page tracking, whichever is on the page */
+function track(name, data){
+  var d={event:'s2s_'+name}; if(data){ for(var k in data) d[k]=data[k]; }
+  try{ (window.dataLayer=window.dataLayer||[]).push(d); }catch(e){}
+  try{ if(typeof window.gtag==='function') window.gtag('event','s2s_'+name,data||{}); }catch(e){}
+  try{ if(window._elqQ && /^(stage|quiz_result|gate_submit|tour_finish)$/.test(name)) window._elqQ.push(['elqTrackPageView', location.href.split('#')[0]+'#'+name+(data&&data.stage?'-'+data.stage:'')]); }catch(e){}
+}
+var A = SETTINGS.assets;
+
+/* =============================== CONTENT =============================== */
+var NAMES = ['People','Pumps','Pills'];
+var CONTENT = [
+ { eyebrow:'Patients and clinicians', title:'Right patient, <em>every time.</em>',
+   lede:'Care slows down when identity is checked by asking, typing and re-typing. <b>A scan and a badge tap do the checking,</b> so clinicians can stay with the patient.',
+   installed:['Wristband printing at admission','Badge tap sign-on at shared workstations','Clinical handhelds at the bedside'],
+   blockhead:'Where identity checks break down',
+   blockers:[['01','Wristbands that will not scan','Smudged or worn bands push staff back to manual checks. The band and the printer matter as much as the scanner.'],
+             ['02','Shared devices, slow sign-on','When signing on is slow, workarounds follow. A badge tap keeps each action tied to the person who took it.'],
+             ['03','Devices not built for clinical use','Consumer phones are not made for disinfectants, long shifts or constant scanning. Healthcare devices are.']],
+   delivers:[['Facility assessment','Walk the unit, map the gaps'],['Deployment and staging','Configured before it arrives'],['Device management','Monitored, updated, supported'],['Media and RFID programs','Wristbands, labels and tags that scan']],
+   stats:[['189,100','Registered nurse openings projected each year'],['$20B','Annual cost of medical errors']],
+   gateP:'How Levata approaches patient identification, clinical mobility and the devices behind them.',
+   src:'Admission, station and bedside' },
+ { eyebrow:'Equipment and supplies', title:'Know where <em>every pump is.</em>',
+   lede:'Pumps, carts and wheelchairs go missing in hallways, closets and stairwells. <b>Tags and readers keep a last-seen location,</b> so staff spend less time searching.',
+   installed:['RFID tags on mobile equipment','Fixed readers at doorways and storage','One equipment view for nursing and biomed'],
+   blockhead:'Why equipment goes missing',
+   blockers:[['01','Holding on to equipment','When equipment is hard to find, units keep it close. Visibility makes sharing safe again.'],
+             ['02','Buying what you already own','A shortage is often misplaced equipment. An accurate count comes before the next order.'],
+             ['03','Missed cleaning and maintenance','Equipment that cannot be found cannot be cleaned or serviced on schedule.']],
+   delivers:[['Facility assessment','Walk the unit, map the gaps'],['Deployment and staging','Configured before it arrives'],['Device management','Monitored, updated, supported'],['Media and RFID programs','Wristbands, labels and tags that scan']],
+   stats:[['10 to 20%','Mobile assets hospitals lose'],['$3,000','Average cost per lost item'],['$14B','Yearly productivity lost to equipment searches']],
+   gateP:'How Levata approaches asset tracking, RFID and smart supplies for hospitals.',
+   src:'Doorway and storage readers' },
+ { eyebrow:'Medication', title:'Right medication, <em>right patient.</em>',
+   lede:'Medication passes through many hands between pharmacy and bedside. <b>Each scan is a checkpoint</b> that confirms the right item reached the right patient.',
+   installed:['RFID tray check in pharmacy','Medication label printing','Bedside medication scanning'],
+   blockhead:'Where medication checks break down',
+   blockers:[['01','Manual tray checks','Checking a tray item by item takes pharmacy time and invites misses.'],
+             ['02','Labels that fail at the bedside','A label that will not scan sends the nurse back to typing.'],
+             ['03','Scans that never reach the record','A scan helps only when the application checks it against the order and records the result.']],
+   delivers:[['Facility assessment','Walk the unit, map the gaps'],['Deployment and staging','Configured before it arrives'],['Device management','Monitored, updated, supported'],['Media and RFID programs','Wristbands, labels and tags that scan']],
+   stats:[['$20B','Annual cost of medical errors']],
+   gateP:'How Levata approaches medication verification, labeling and scanning from pharmacy to bedside.',
+   src:'Pharmacy and bedside' }
+];
+var GATE={h:'Get the healthcare solution brief.', meet:'Talk to a healthcare specialist', inside:'The Levata Healthcare Solution Brief and the healthcare product linecard.'};
+var ZK = ['admit','hall','room','pharm','supply','sys'];
+var ZNAME = {admit:'Admissions', hall:'Nurse station and corridor', room:'Patient room', pharm:'Pharmacy', supply:'Equipment and supply room', sys:'Clinical systems'};
+var ZSHORT = {admit:'Admissions', hall:'Station', room:'Patient room', pharm:'Pharmacy', supply:'Equipment'};
+/* which zones take part in each workflow */
+var ZUSE = [{admit:1,hall:1,room:1},{supply:1,hall:1,room:1},{pharm:1,room:1}];
+/* zone card copy: one entry per workflow, d = default when the zone is not part of the current workflow */
+var ZCOPY = {
+ admit:{0:['Identity starts at the front desk.','A wristband is printed with the patient’s barcode at admission. Every later step can confirm the right patient with a scan.'],
+        d:['Where the wristband is issued.','Admissions prints the barcode wristband that the bedside scans depend on. See it in the People workflow.']},
+ hall:{0:['A badge tap opens the right record.','Clinicians tap a badge to sign on to shared workstations and handhelds, so time goes to the patient instead of passwords.'],
+       1:['Doorways record where equipment went.','Fixed readers capture the tag as tagged equipment passes. The location updates as a last-seen room: a starting point for the search, not a guarantee.'],
+       d:['The path between pharmacy and bedside.','Sign-on and equipment movement happen here. See them in the People and Pumps workflows.']},
+ room:{0:['Scan the wristband before care begins.','A clinical handheld reads the wristband and the application confirms the patient against the record.'],
+       1:['The pump at the bedside is accounted for.','A tagged pump in use shows as in use in this room, so no one counts it as missing or available.'],
+       2:['Match patient, medication and order.','The nurse scans the wristband, then the medication. The application checks both against the order before the dose is recorded.']},
+ pharm:{2:['Check the whole tray in one read.','Tagged medications are read together at a tray station. The application compares the read to the kit list and flags what is missing.'],
+        d:['Where medication checks begin.','Pharmacy verifies trays and labels medication before it reaches the unit. See it in the Pills workflow.']},
+ supply:{1:['Know what is ready before anyone goes looking.','Tagged pumps are read where they are stored, and supply bins are scanned as they are restocked, so counts come from the room, not from a walk around the unit.'],
+         d:['Clean equipment and supplies.','Pumps and supply bins are stored here. See how they are tracked in the Pumps workflow.']},
+ sys:{0:['Identity events reach the record.','Wristband issue, sign-on and bedside confirmation arrive as events the clinical applications can act on.'],
+      1:['One equipment view.','Stored, in use and last seen come together in one place for nursing and biomed.'],
+      2:['Medication checks on the record.','Tray reads and bedside scans arrive as events, so each check is documented when it happens.']}
+};
+function zcopy(k){ var z=ZCOPY[k]; return z[stage]||z.d||z[0]; }
+var ZINST = {
+ admit:{0:'Wristband printer at the desk',d:'Wristband printer at the desk'},
+ hall:{0:'Badge reader at the nurse station',1:'Fixed RFID readers above the doorways',d:'Workstation on wheels'},
+ room:{0:'Clinical handheld, wristband',1:'RFID tag on the infusion pump',2:'Clinical handheld, scanner on the cart'},
+ pharm:{2:'RFID tray station, label printer',d:'RFID tray station, label printer'},
+ supply:{1:'Fixed RFID reader, tagged pumps, bin labels',d:'Tagged pumps, labeled bins'},
+ sys:{d:'Event feed from each scan point'}
+};
+function zinst(k){ var z=ZINST[k]; return z[stage]||z.d; }
+var SLABEL = {live:'Live', idle:'Not in this view', offline:'Offline', partial:'Has gaps'};
+var TOUR = [
+ {s:0,f:'admit',k:'People, admission',h:'Identity starts with the wristband.',p:'At admission, a wristband is printed with the patient’s barcode. Every later step can confirm the right patient with a scan instead of a question.',d:9},
+ {s:0,f:'station',k:'People, clinician sign-on',h:'A badge tap opens the right record.',p:'Clinicians tap a badge to sign on to shared workstations and handhelds, so time goes to the patient instead of passwords.',d:9},
+ {s:0,f:'roomHero',k:'People, bedside',h:'Scan the wristband before care begins.',p:'A clinical handheld reads the wristband and the application confirms the patient against the record.',d:10},
+ {s:1,f:'supply',k:'Pumps, equipment room',h:'Know what is ready before anyone goes looking.',p:'Tagged infusion pumps are read where they are stored, so the available count comes from the room, not from a walk around the unit.',d:10},
+ {s:1,f:'door',k:'Pumps, on the move',h:'Each doorway records where equipment went.',p:'Fixed readers capture the tag as a pump passes. The location updates as a last-seen room: a starting point for the search, not a guarantee.',d:11},
+ {s:1,f:'sys',k:'Pumps, one equipment view',h:'Find it from the screen, not the stairwell.',p:'Stored, in use and last seen come together in one view, so nursing and biomed stop losing time to the hunt.',d:10},
+ {s:2,f:'pharm',k:'Pills, pharmacy',h:'Check the whole tray in one read.',p:'Tagged medications are read together at a tray station. The application compares the read to the kit list and flags what is missing.',d:10},
+ {s:2,f:'roomHero',k:'Pills, bedside',h:'Match patient, medication and order.',p:'The nurse scans the wristband, then the medication. The application checks both against the order before the dose is recorded.',d:10},
+ {s:2,f:'all',k:'Your next step',h:'Pick the workflow to fix first.',p:'Get the Levata Healthcare Solution Brief, or talk with a healthcare specialist about where to start.',d:10,cta:true}
+];
+
+/* =============================== STATE =============================== */
+var stage=0, maxStage=0, dwell=[0,0,0], seen=[true,false,false], zonesOpened={}, openZone=null, sawTour=false, askedFor=null;
+var motionPaused=false;
+$('btn-motion').addEventListener('click',function(){motionPaused=!motionPaused;this.textContent=motionPaused?'Resume scene motion':'Pause scene motion';this.setAttribute('aria-pressed',String(motionPaused));track('motion_pause',{paused:motionPaused});});
+var captured=0, inSys=0, unsynced=0, inSysShown=0;
+var tourOn=false, tourIdx=-1, tourT=0, idleT=0;
+var W3=null;
+
+/* =============================== RAIL =============================== */
+function renderRail(){
+  var c=CONTENT[stage];
+  $('c-eyebrow').textContent=c.eyebrow; $('c-title').innerHTML=c.title; $('c-lede').innerHTML=c.lede;
+  $('c-inst').innerHTML=c.installed.map(function(t){return '<li>'+t+'</li>';}).join('');
+  $('c-blockhead').textContent=c.blockhead;
+  $('c-blockers').innerHTML=c.blockers.map(function(b){return '<li><i>'+b[0]+'</i><span><strong>'+b[1]+'</strong>'+b[2]+'</span></li>';}).join('');
+  $('c-delivers').innerHTML=c.delivers.map(function(d){return '<li><b>'+d[0]+'</b>'+d[1]+'</li>';}).join('');
+  $('c-stats').innerHTML=c.stats.map(function(s){return '<div class="stat"><b>'+s[0]+'</b><span>'+s[1]+'</span></div>';}).join('');
+  $('g-h').textContent=GATE.h; $('g-p').textContent=c.gateP; $('g-meet').textContent=GATE.meet; $('g-inside').textContent=GATE.inside;
+  $('hud-stage').textContent=NAMES[stage]; $('log-src').textContent=c.src;
+  for(var i=0;i<3;i++) $('s'+i).setAttribute('aria-pressed', i===stage?'true':'false');
+  $('now-k').textContent = 'What you are seeing, '+NAMES[stage];
+  $('now-t').textContent = NOW[stage];
+  renderSOR(); renderBreak(); renderGear();
+}
+var NOW=[
+ 'A wristband is printed at admission, a nurse taps a badge to sign on, and the wristband is scanned at the bedside. Each moving dot is a simulated event on its way to the clinical systems.',
+ 'Tagged pumps are read in the equipment room and at each doorway they pass. The clinical systems keep a last-seen location for each one.',
+ 'Pharmacy reads a full medication tray at once, and the nurse scans wristband and medication at the bedside before the dose is recorded.'
+];
+var SOR=[
+ {t:'Clinical systems',s:'Streaming',big:'Patient ID',sub:'Simulated identity and sign-on events'},
+ {t:'Clinical systems',s:'Streaming',big:'Equipment',sub:'Simulated location updates'},
+ {t:'Clinical systems',s:'Streaming',big:'Medication',sub:'Simulated verification events'}
+];
+/* ---- switch a scan point off and watch the record fall behind ---- */
+var BRK=[
+ {k:'wrist',s:0,label:'Bedside wristband scan',zone:'room'},
+ {k:'sso',s:0,label:'Badge tap sign-on',zone:'hall'},
+ {k:'door',s:1,label:'Doorway readers',zone:'hall'},
+ {k:'store',s:1,label:'Equipment room reader',zone:'supply'},
+ {k:'bcma',s:2,label:'Bedside medication scan',zone:'room'},
+ {k:'tray',s:2,label:'Pharmacy tray check',zone:'pharm'}
+];
+var OFF={}, MISSED={}, triedBreak=false;
+function resetBreak(){ BRK.forEach(function(b){ OFF[b.k]=false; MISSED[b.k]=0; }); }
+resetBreak();
+function stageBrk(){ return BRK.filter(function(b){ return b.s===stage; }); }
+function anyOff(){ return stageBrk().some(function(b){ return OFF[b.k]; }); }
+function zst(k){
+  if(k==='sys') return anyOff()?'partial':'live';
+  if(!ZUSE[stage][k]) return 'idle';
+  var off=stageBrk().some(function(b){ return b.zone===k && OFF[b.k]; });
+  return off?'offline':'live';
+}
+function renderBreak(){
+  $('brk-s').textContent='See what the record loses when one scan point is missing.';
+  $('brk-b').innerHTML=stageBrk().map(function(x){
+    return '<button class="sw" type="button" data-k="'+x.k+'" aria-pressed="'+(OFF[x.k]?'true':'false')+'"><span>'+x.label+'</span><b>'+(OFF[x.k]?'Off':'On')+'</b></button>'; }).join('');
+}
+$('brk-b').addEventListener('click', function(e){
+  var btn=e.target.closest && e.target.closest('.sw'); if(!btn) return;
+  if(tourOn) stopTour();
+  var k=btn.getAttribute('data-k'); OFF[k]=!OFF[k]; triedBreak=true;
+  if(!OFF[k]) MISSED[k]=0;
+  track('scan_point',{point:k,off:OFF[k]});
+  renderBreak(); renderSOR(); if(W3) W3.refresh();
+});
+var BNOTE={
+ wrist:['bedside check done by eye, with no scan on the record','bedside checks done by eye, with no scan on the record','Bedside checks are done by eye, with no scan on the record'],
+ sso:['sign-on typed by hand at a shared workstation','sign-ons typed by hand at a shared workstation','Clinicians type each sign-on by hand'],
+ door:['equipment move with no location update','equipment moves with no location update','Equipment moves without a location update'],
+ store:['storage read missed, so the available count is going stale','storage reads missed, so the available count is going stale','The available count is going stale'],
+ bcma:['dose charted with no scan to match patient and order','doses charted with no scan to match patient and order','Doses are charted with no scan to match patient and order'],
+ tray:['tray checked by hand, item by item','trays checked by hand, item by item','Trays are checked by hand, item by item']
+};
+function breakNote(){
+  return stageBrk().filter(function(b){ return OFF[b.k]; }).map(function(b){ var n=MISSED[b.k], t=BNOTE[b.k]; return n ? n+' '+(n===1?t[0]:t[1]) : t[2]; });
+}
+function renderSOR(){
+  var c=SOR[stage], el=$('sor');
+  el.classList.add('live');
+  $('sor-t').textContent=c.t; $('sor-s').textContent=anyOff()?'Has gaps':c.s; $('sor-big').textContent=c.big; $('sor-sub').textContent=c.sub;
+  $('sor-rows').innerHTML=['admit','hall','room','pharm','supply'].map(function(k){ var st=zst(k); return '<li><span>'+ZNAME[k]+'</span><span class="pill '+st+'">'+SLABEL[st]+'</span></li>'; }).join('');
+  $('chip-sys').className='chip'+(anyOff()?' warn':'');
+}
+function tickSOR(){
+  $('sor-n').textContent=fmt(inSysShown);
+  var parts=breakNote();
+  if(parts.length){
+    $('sor-w').textContent=parts.length+' scan point'+(parts.length>1?'s':'')+' off, the record is falling behind';
+    $('now').classList.add('alert'); $('now-k').textContent='What happens without the scan';
+    $('now-t').textContent=parts.join('. ')+'. Switching it back on restores new events. What was missed still has to be caught up by hand.';
+    $('brk-note').hidden=false; $('brk-note').textContent='The wall monitor and this panel now show that area as Offline.';
+    return;
+  } else if($('now').classList.contains('alert')){ $('now').classList.remove('alert'); $('now-k').textContent='What you are seeing, '+NAMES[stage]; $('now-t').textContent=NOW[stage]; $('brk-note').hidden=true; }
+  $('sor-w').textContent = 'Every scan point in this workflow is reporting';
+}
+function setStage(i, fromTour){
+  var prev=stage; stage=i; maxStage=Math.max(maxStage,i); seen[i]=true;
+  if(i!==prev){ captured=0; inSys=0; inSysShown=0; resetBreak(); $('log-rows').innerHTML=''; }
+  renderRail();
+  if(i!==prev){ showBanner(i); track('stage',{stage:NAMES[i].toLowerCase()}); try{ history.replaceState(null,'',location.pathname+location.search+'#'+NAMES[i].toLowerCase()); }catch(e){} }
+  if(W3) W3.onStage(i, fromTour);
+  if(!fromTour && openZone) showZone(openZone);
+  $('g-body').hidden=true; $('g-done').hidden=true;
+}
+
+/* =============================== CARD =============================== */
+var VID={src:'',poster:'',t:0}, ZVID={};
+function setCardImg(src){ setCardMedia(src,null); }
+function setCardMedia(src,vid){
+  var im=$('card-img'), v=$('card-vid'), snd=$('card-snd');
+  if(vid===true) vid=VID;
+  $('card-src').hidden=!vid;
+  if(vid){
+    im.hidden=true; v.hidden=false; snd.hidden=false;
+    var seek=function(){ try{ v.currentTime=vid.t||0; }catch(e){} };
+    if(v.getAttribute('src')!==vid.src){ if(vid.poster) v.setAttribute('poster',vid.poster); else v.removeAttribute('poster'); v.setAttribute('src',vid.src); v.addEventListener('loadedmetadata',seek,{once:true}); v.load(); }
+    else seek();
+    if(!REDUCED){ var p=v.play(); if(p&&p.catch) p.catch(function(){}); } else v.setAttribute('controls','');
+    return;
+  }
+  try{ v.pause(); }catch(e){}
+  v.hidden=true; snd.hidden=true; v.muted=true; snd.textContent='Sound on';
+  if(src){ im.src=src; im.hidden=false; im.onerror=function(){ im.hidden=true; }; } else { im.hidden=true; im.removeAttribute('src'); }
+}
+$('card-snd').addEventListener('click', function(){
+  var v=$('card-vid'); v.muted=!v.muted; this.textContent=v.muted?'Sound on':'Sound off';
+  if(!v.muted){ var p=v.play(); if(p&&p.catch) p.catch(function(){}); }
+});
+/* ---------- devices: images and shop links from the Levata healthcare landing page ---------- */
+var PROD={
+  hc50:{n:'Zebra HC50',r:'Thin, light healthcare mobile computer'},
+  tc53e:{n:'Zebra TC53e-HC',r:'Disinfectant-ready clinical mobile computer'},
+  tc501:{n:'Zebra TC501',r:'Mobile computer for clinical and support teams'},
+  ds8288:{n:'Zebra DS8288-HC',r:'Handheld and hands-free healthcare scanner'},
+  ds8208:{n:'Zebra DS8208-HC',r:'Corded healthcare scanner'},
+  ds55:{n:'Zebra DS55 Series Labs',r:'Fixed mount scanner for labs and pharmacy'},
+  zq610:{n:'Zebra ZQ610 Plus-HC',r:'Mobile wristband and label printer'},
+  omniband:{n:'Zebra OmniBand',r:'Patient wristbands'},
+  tc22r:{n:'Zebra TC22R',r:'Handheld RFID reader'},
+  rfd40:{n:'Zebra RFD40-M',r:'RFID sled for a mobile computer'},
+  fxr90:{n:'Zebra FXR90',r:'Fixed RFID reader'},
+  zt411r:{n:'Zebra ZT411 RFID',r:'RFID printer and encoder'},
+  rfidlabels:{n:'Zebra RFID labels',r:'Tags for equipment and supplies'},
+  kc401:{n:'Zebra KC401',r:'Kiosk computer for self-service check-in'},
+  et401:{n:'Zebra ET401',r:'Tablet for patient experience and rounding'},
+  rfidTray:{n:'RFID tray station',r:'Reads a full medication tray at once',g:'RFID'},
+  sso:{n:'Badge tap sign-on',r:'Single sign-on for shared devices',g:'SSO'}
+};
+function prodHTML(k,extra){ var p=PROD[k], src=SETTINGS.products[k], url=SETTINGS.shop[k];
+  var pic = p.g ? '<span class="phbox gen">'+p.g+'</span>' : has(src) ? '<img src="'+src+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : (phOn()?'<span class="phbox">IMAGE NEEDED</span>':'');
+  var name = has(url) ? '<a href="'+withUtm(url,'device-'+k)+'" target="_blank" rel="noopener">'+p.n+'</a>' : p.n;
+  return '<div class="prod">'+pic+'<div><b>'+name+(extra?'<em>'+extra+'</em>':'')+'</b><span>'+p.r+'</span></div></div>'; }
+function setProd(list){ var el=$('card-prod'); var h=(list||[]).map(function(k){return prodHTML(k);}).join(''); el.innerHTML=h; el.hidden=!h; }
+var ZPROD={admit:{0:['zq610','omniband','kc401'],d:['zq610','omniband']}, hall:{0:['sso','hc50'],1:['fxr90'],d:['et401']}, room:{0:['hc50','tc53e','omniband'],1:['rfidlabels','fxr90'],2:['ds8288','ds8208','hc50']},
+           pharm:{2:['rfidTray','ds55','zq610'],d:['ds55','zq610']}, supply:{1:['fxr90','tc22r','rfd40','rfidlabels'],d:['rfidlabels']}, sys:{d:[]}};
+function zprod(k){ var z=ZPROD[k]; return z[stage]||z.d||[]; }
+var PH=SETTINGS.photos;
+var ZIMG={hall:{0:PH.mobility}, room:{0:PH.bedscan,1:PH.pump,2:PH.vial}, pharm:{2:PH.label}, supply:{1:PH.carts}};
+function zimg(k){ var z=ZIMG[k]; return (z&&z[stage])||null; }
+var GEAR=[['hc50','tc53e','zq610','omniband'],['fxr90','tc22r','rfd40','rfidlabels'],['ds8288','ds8208','ds55','zq610']];
+function renderGear(){ var el=$('c-gear'); if(!el) return; el.innerHTML=GEAR[stage].map(function(g){ return prodHTML(g); }).join(''); }
+var HW={
+ wb:{label:'Wristband printer',k:'Admissions, the hardware',h:'Wristband printing at the desk',
+   p:'A compact printer at the admissions desk prints the barcode wristband on demand. A band that scans the first time at the bedside starts here, with the right printer and the right band.',
+   i:'Mobile wristband printer and wristbands',prod:['zq610','omniband']},
+ sso:{label:'Badge reader',k:'Nurse station, the hardware',h:'Badge tap sign-on',
+   p:'A reader on the workstation lets a clinician sign on with a badge tap. The same badge can unlock shared handhelds, so every scan is tied to the person who made it.',
+   i:'Badge readers on workstations and shared devices',prod:['sso','hc50']},
+ door:{label:'Doorway reader',k:'Corridor, the hardware',h:'Fixed RFID readers at doorways',
+   p:'A reader above the door captures the tag on equipment as it passes, without anyone stopping to scan. Each read updates the last-seen room.',
+   i:'Fixed reader and antennas above each doorway',prod:['fxr90','rfidlabels']},
+ tag:{label:'Tagged pumps',k:'Equipment room, the hardware',h:'RFID tags on mobile equipment',
+   p:'Each pump carries a tag sized and placed for the equipment it sits on. A reader in the room keeps the available count current between uses.',
+   i:'Asset tags plus one room reader',prod:['rfidlabels','fxr90','tc22r']},
+ tray:{label:'Tray station',k:'Pharmacy, the hardware',h:'RFID medication tray station',
+   p:'A tray of tagged medications is placed in the station and read in one pass. The application compares what was read to the kit list.',
+   i:'RFID tray station on the pharmacy bench',prod:['rfidTray','ds55']},
+ lbl:{label:'Label printer',k:'Pharmacy, the hardware',h:'Medication label printing',
+   p:'Labels printed in pharmacy have to scan at the bedside. Matching printer, label material and scanner is part of the work.',
+   i:'Healthcare label printer',prod:['zq610','zt411r']}
+};
+function cardBase(){ $('card-zc').hidden=true; $('card-inst').hidden=false; $('tnav').hidden=true; $('thint').hidden=true; $('card-bar').hidden=true; setCardImg(null); $('card').hidden=false; $('now').hidden=true; }
+function showHW(k){
+  var h=HW[k]; openZone=null; zonesOpened[h.label]=true;
+  $('card-k').textContent=h.k; $('card-h').textContent=h.h; $('card-p').textContent=h.p; $('card-i').textContent=h.i;
+  cardBase(); setProd(h.prod); track('device_open',{device:k});
+}
+function showDevice(){
+  openZone=null; zonesOpened['Clinical handheld']=true;
+  $('card-k').textContent='Bedside, the device';
+  $('card-h').textContent='Healthcare mobile computers';
+  $('card-p').textContent='One device for scanning, secure messaging and the clinical applications. Built for disinfectants and full shifts, and configured by Levata before it reaches the unit.';
+  $('card-i').textContent='Clinical handheld carried by the nurse';
+  cardBase(); setCardImg(PH.mobility); setProd(['hc50','tc53e','tc501']); track('device_open',{device:'handheld'});
+}
+$('hh').addEventListener('click', function(){ if(tourOn) stopTour(); showDevice(); });
+function showZone(k){
+  openZone=k; zonesOpened[ZNAME[k]]=true;
+  var t=zcopy(k);
+  $('card-k').textContent=ZNAME[k]+', '+NAMES[stage];
+  $('card-h').textContent=t[0]; $('card-p').textContent=t[1];
+  $('card-i').textContent=zinst(k);
+  cardBase(); setCardImg(zimg(k)); setProd(zprod(k)); track('zone_open',{zone:k});
+}
+function showTourCard(step, n){
+  $('card-zc').hidden=true; setProd([]);
+  $('card-k').textContent='Guided tour, step '+(n+1)+' of '+TOUR.length+', '+step.k;
+  $('card-h').textContent=step.h; $('card-p').textContent=step.p;
+  $('card-inst').hidden=true;
+  $('tnav').hidden=false; $('thint').hidden=false; $('card-bar').hidden=!tourAuto;
+  $('t-prev').disabled = n===0;
+  $('t-next').innerHTML = n===TOUR.length-1 ? 'Finish' : 'Next &rsaquo;';
+  $('t-auto').setAttribute('aria-pressed', tourAuto?'true':'false'); $('t-auto').textContent = tourAuto?'Pause autoplay':'Autoplay';
+  $('t-dots').innerHTML = TOUR.map(function(_,i){ return '<i'+(i===n?' class="on"':'')+'></i>'; }).join('');
+  setCardImg(null);
+  $('card').hidden=false; $('now').hidden=true;
+}
+function closeCard(){ $('card').hidden=true; openZone=null; setCardMedia(null,false); $('tnav').hidden=true; $('thint').hidden=true; $('card-bar').hidden=true; $('now').hidden=false; }
+$('card-x').addEventListener('click', function(){ if(tourOn) stopTour(); else closeCard(); });
+
+/* =============================== TOUR =============================== */
+/* Manual by default: Back / Next. Autoplay advances on a timer and pauses while the visitor drags or zooms.
+   Looking around never ends the tour; only Finish, the close button, Escape, or picking a stage yourself does. */
+var tourAuto=false, lastInteract=0;
+function startTour(auto){
+  closeOverlays();
+  tourOn=true; sawTour=true; tourAuto=!!auto; track('tour_start',{auto:!!auto});
+  $('btn-tour').setAttribute('aria-pressed','true'); $('btn-tour').textContent='Exit tour';
+  goStep(0);
+}
+function stopTour(){
+  if(!tourOn) return;
+  tourOn=false; tourAuto=false; $('gate').classList.remove('hot');
+  $('btn-tour').setAttribute('aria-pressed','false'); $('btn-tour').textContent='Take the guided tour';
+  closeCard();if(W3){W3.resetTourEvents();W3.refresh();}renderSOR();
+}
+function goStep(i){
+  tourIdx=(i+TOUR.length)%TOUR.length; tourT=0;
+  var s=TOUR[tourIdx];
+  captured=0;inSys=0;inSysShown=0;unsynced=0; if(W3)W3.resetTourEvents();$('log-rows').innerHTML='';
+  if(s.s!==stage) setStage(s.s,true);
+  if(W3){ W3.focus(s.f); W3.cueStep(s.f); }
+  if(W3)W3.refresh();renderSOR();
+  showTourCard(s,tourIdx);
+  $('gate').classList.toggle('hot', !!s.cta);
+}
+function nextStep(fromAutoplay){
+  if(tourIdx>=TOUR.length-1){
+    if(fromAutoplay && KIOSK){ goStep(0); return; }
+    finishTour(); return;
+  }
+  goStep(tourIdx+1);
+}
+function finishTour(){ track('tour_finish'); stopTour(); railOpen(true); var g=$('gate'); g.classList.add('hot'); try{ g.scrollIntoView({behavior:REDUCED?'auto':'smooth',block:'center'}); }catch(e){} setTimeout(function(){ g.classList.remove('hot'); },5000); }
+$('t-next').addEventListener('click', function(){ lastInteract=0; nextStep(); });
+$('t-prev').addEventListener('click', function(){ if(tourIdx>0){ lastInteract=0; goStep(tourIdx-1); } });
+$('t-auto').addEventListener('click', function(){ tourAuto=!tourAuto; tourT=0; showTourCard(TOUR[tourIdx],tourIdx); });
+$('btn-tour').addEventListener('click', function(){ if(tourOn) stopTour(); else startTour(false); });
+function activity(e){ idleT=0; if(e && e.type!=='keydown' && e.target && e.target.closest && e.target.closest('#scene')) lastInteract=performance.now(); }
+['pointerdown','pointermove','keydown','wheel'].forEach(function(ev){ document.addEventListener(ev, activity, {passive:true}); });
+
+for(var si=0;si<3;si++){ (function(i){ $('s'+i).addEventListener('click', function(){ if(tourOn) stopTour(); setStage(i,false); }); })(si); }
+document.addEventListener('keydown', function(e){
+  if(e.target && /input|textarea/i.test(e.target.tagName)) return;
+  if(tourOn){
+    if(e.key==='ArrowRight'){ nextStep(); return; }
+    if(e.key==='ArrowLeft'){ if(tourIdx>0) goStep(tourIdx-1); return; }
+    if(e.key==='Escape'){ stopTour(); return; }
+  }
+  if(e.key==='1'||e.key==='2'||e.key==='3'){ if(tourOn) stopTour(); setStage(+e.key-1,false); }
+});
+$('btn-reset').addEventListener('click', function(){ closeCard(); if(W3) W3.focus('stage'); });
+var fsBtn=$('btn-fs');
+if(document.fullscreenEnabled && document.documentElement.requestFullscreen){
+  fsBtn.hidden=false;
+  fsBtn.addEventListener('click', function(){
+    try{
+      if(!document.fullscreenElement){ var p=document.documentElement.requestFullscreen(); if(p&&p.catch) p.catch(function(){ fsBtn.hidden=true; }); }
+      else document.exitFullscreen();
+    }catch(err){ fsBtn.hidden=true; }
+  });
+  document.addEventListener('fullscreenchange', function(){ fsBtn.textContent=document.fullscreenElement?'Exit full screen':'Full screen'; });
+}
+/* =============================== GATE =============================== */
+var gateDone=false;
+try{ gateDone = localStorage.getItem('hc3d_gate')==='1'; }catch(e){}
+function isBrief(w){ return /brief/i.test(w||''); }
+function openGate(what){
+  askedFor=what;
+  track('gate_open',{ask:what});
+  if(gateDone && isBrief(what) && has(SETTINGS.briefUrl)){ window.open(SETTINGS.briefUrl, '_blank', 'noopener'); return; }
+  $('g-done').hidden=true; $('g-body').hidden=false; $('g-err').hidden=true;
+  $('g-inside').textContent = isBrief(what) ? GATE.inside : 'Tell us where to reach you and a Levata healthcare specialist will follow up.';
+  $('g-submit').textContent = isBrief(what) ? 'Send it' : 'Request a conversation';
+  try{ $('g-first').focus({preventScroll:true}); }catch(e){}
+}
+function revealGate(what){
+  railOpen(true);
+  var g=$('gate'); setTimeout(function(){ try{ g.scrollIntoView({behavior:REDUCED?'auto':'smooth',block:'center'}); }catch(e){} }, 300);
+  openGate(what);
+}
+function withUtm(u, content){
+  if(!has(u)) return u; var s=u.indexOf('?')<0?'?':'&';
+  return u + s + 'utm_source='+encodeURIComponent(QS.utm_source||'people-pumps-pills-experience')+'&utm_medium='+encodeURIComponent(QS.utm_medium||'web')+'&utm_campaign='+encodeURIComponent(QS.utm_campaign||SETTINGS.campaign)+'&utm_content='+encodeURIComponent(content);
+}
+function bookOrGate(){
+  track('book_click',{stage:NAMES[stage].toLowerCase()});
+  if(has(SETTINGS.bookingUrl)){ window.open(withUtm(SETTINGS.bookingUrl,'booking'), '_blank', 'noopener'); return; }
+  revealGate('Specialist conversation');
+}
+$('g-cta').addEventListener('click', function(){ openGate('Solution brief'); });
+$('g-meet').addEventListener('click', bookOrGate);
+(function(){
+  $('g-legal').innerHTML = 'Levata will email you the solution brief and may follow up about your healthcare technology plans. '+
+    (has(SETTINGS.privacyUrl) ? '<a href="'+SETTINGS.privacyUrl+'" target="_blank" rel="noopener">Privacy policy</a>' : '');
+})();
+function hiddenData(){
+  var z=Object.keys(zonesOpened);
+  return {
+    ask: askedFor||'Solution brief', stage: NAMES[stage], maxStage: NAMES.filter(function(_,i){ return seen[i]; }).join('; '),
+    zones: z.join('; '),
+    dwell: dwell.map(function(s){return Math.round(s);}).join('/'),
+    tour: sawTour?'yes':'no', breakIt: triedBreak?'yes':'no',
+    utmSource: QS.utm_source||'', utmMedium: QS.utm_medium||'', utmCampaign: QS.utm_campaign||SETTINGS.campaign, utmContent: QS.utm_content||'',
+    channel: KIOSK?'booth-kiosk':'web'
+  };
+}
+/* Posts to Eloqua through a hidden iframe so the visitor never leaves the experience. */
+function postToEloqua(vis){
+  var E=SETTINGS.eloqua; if(!has(E.action) || !has(E.siteId) || !has(E.formName)) return false;
+  var ifr=$('elq-sink'); if(!ifr){ ifr=document.createElement('iframe'); ifr.name='elq-sink'; ifr.id='elq-sink'; ifr.title='form submission'; ifr.style.display='none'; document.body.appendChild(ifr); }
+  var f=document.createElement('form'); f.method='post'; f.action=E.action; f.target='elq-sink'; f.style.display='none';
+  function add(n,v){ if(!has(n)) return; var i=document.createElement('input'); i.type='hidden'; i.name=n; i.value=v==null?'':v; f.appendChild(i); }
+  add('elqFormName',E.formName); add('elqSiteID',E.siteId); add('elqCampaignId','');
+  try{ if(typeof window.GetElqCustomerGUID==='function') add('elqCustomerGUID', window.GetElqCustomerGUID()); }catch(e){}
+  add('elqCookieWrite','0');
+  var H=hiddenData(), F=E.fields;
+  add(F.firstName,vis.first); add(F.company,vis.company); add(F.email,vis.email);
+  for(var k in H) add(F[k],H[k]);
+  document.body.appendChild(f); f.submit(); setTimeout(function(){ try{ f.parentNode.removeChild(f); }catch(e){} }, 4000);
+  return true;
+}
+function phBox(title, need){ return '<div class="ph" style="padding:10px 12px"><span class="ph-tag">PLACEHOLDER</span><div style="font-size:13px;color:var(--body)">'+title+'</div><div class="ph-need">Needs: '+need+'</div></div>'; }
+$('g-form').addEventListener('submit', function(e){
+  e.preventDefault();
+  var vis={first:$('g-first').value.trim(), company:$('g-company').value.trim(), email:$('g-email').value.trim()};
+  var err='';
+  if(!vis.first) err='Add your first name.'; else if(!vis.company) err='Add your organization.';
+  else if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(vis.email)) err='Enter a valid work email, like name@hospital.org.';
+  if(err){ $('g-err').textContent=err; $('g-err').hidden=false; return; }
+  var sent = postToEloqua(vis);
+  gateDone=true; try{ localStorage.setItem('hc3d_gate','1'); }catch(e2){}
+  track('gate_submit',{ask:askedFor||'Solution brief', stage:NAMES[stage].toLowerCase(), connected:sent});
+  $('g-body').hidden=true; $('g-done').hidden=false;
+  $('g-thx').textContent = 'Thanks, '+vis.first+'.'+(isBrief(askedFor||'Solution brief') ? ' Your solution brief is ready.' : ' A Levata healthcare specialist will be in touch.');
+  var acts='';
+  if(has(SETTINGS.briefUrl)) acts+='<a class="a1" href="'+SETTINGS.briefUrl+'" target="_blank" rel="noopener">Open the solution brief</a>';
+  if(has(SETTINGS.linecardUrl)) acts+='<a class="a2" href="'+SETTINGS.linecardUrl+'" target="_blank" rel="noopener">Open the product linecard</a>';
+  if(has(SETTINGS.bookingUrl)) acts+='<a class="a2" href="'+withUtm(SETTINGS.bookingUrl,'thank-you')+'" target="_blank" rel="noopener">Talk to a healthcare specialist</a>';
+  else if(phOn()) acts+=phBox('Talk to a specialist button','booking link in SETTINGS.bookingUrl');
+  if(!sent && phOn()) acts+='<div class="ph" style="padding:10px 12px"><span class="ph-tag">NOT CONNECTED</span><div style="font-size:13px;color:var(--body)">This submission was not sent to Eloqua.</div><div class="ph-need">Needs: the Eloqua form name in SETTINGS.eloqua.formName</div></div>';
+  $('g-acts').innerHTML=acts;
+  $('g-summary').hidden=!SETTINGS.showCaptureSummary;
+  var H=hiddenData();
+  $('k-ask').textContent=H.ask; $('k-stage').textContent=H.stage; $('k-max').textContent=H.maxStage;
+  $('k-zones').textContent=H.zones||'none yet';
+  $('k-dwell').textContent=dwell.map(function(s){return Math.round(s)+'s';}).join(' / ');
+  $('k-tour').textContent=sawTour?'Yes':'No'; $('k-brk').textContent=triedBreak?'Yes':'No';
+  if(KIOSK) setTimeout(function(){ $('g-form').reset(); $('g-done').hidden=true; gateDone=false; }, 25000);
+});
+
+/* =============================== STAGE BANNER =============================== */
+var bannerT=null;
+function showBanner(i){
+  var b=$('sbanner'); b.textContent=NAMES[i]+': '+['Wristband, badge and bedside scan confirm the right patient.','Tags and readers keep a last-seen location for every pump.','Pharmacy and bedside scans check each medication against the order.'][i];
+  b.classList.add('on'); clearTimeout(bannerT); bannerT=setTimeout(function(){ b.classList.remove('on'); }, 4500);
+}
+
+/* =============================== INTRO =============================== */
+function closeOverlays(){ $('intro').hidden=true; }
+function showIntro(){ if(!SETTINGS.introOnLoad && !KIOSK) return; $('intro').hidden=false; track('intro_view'); try{ $('i-tour').focus({preventScroll:true}); }catch(e){} }
+$('i-tour').addEventListener('click', function(){ closeOverlays(); startTour(false); });
+$('i-explore').addEventListener('click', function(){ closeOverlays(); track('explore'); });
+document.addEventListener('keydown', function(e){ if(e.key==='Escape' && !$('intro').hidden) closeOverlays(); });
+
+/* =============================== LAYOUT =============================== */
+var shellEl=document.querySelector('.shell'), stageBox=$('stage');
+function fitStage(){
+  var bar=document.querySelector('.bar'); if(bar) document.documentElement.style.setProperty('--barh', bar.offsetHeight+'px');
+  var w=stageBox.clientWidth, h=stageBox.clientHeight;
+  stageBox.classList.toggle('compact', w<1180 || h<760);
+  stageBox.classList.toggle('tight', w<760 || h<520);
+}
+function railOpen(on){ shellEl.classList.toggle('rail-open',on); $('btn-rail').setAttribute('aria-expanded',on?'true':'false'); $('btn-rail').textContent=on?'Hide details':'Workflow details'; }
+$('btn-rail').addEventListener('click', function(){ railOpen(!shellEl.classList.contains('rail-open')); });
+$('rail-x').addEventListener('click', function(){ railOpen(false); });
+$('btn-pb').addEventListener('click', function(){ revealGate('Solution brief'); });
+$('brk-h').addEventListener('click', function(){ if(!stageBox.classList.contains('compact')) return; var b=$('brk'); var o=!b.classList.contains('open'); b.classList.toggle('open',o); this.setAttribute('aria-expanded',o?'true':'false'); $('brk-car').innerHTML=o?'Hide &#9652;':'Show &#9662;'; });
+document.addEventListener('keydown', function(e){ if(e.key==='Escape' && shellEl.classList.contains('rail-open')) railOpen(false); });
+window.addEventListener('resize', fitStage);
+if(window.ResizeObserver) new ResizeObserver(fitStage).observe(stageBox);
+fitStage();
+$('btn-pb').addEventListener('click', function(){ revealGate('Solution brief'); });
+
+/* =============================== EVENT LOG =============================== */
+function pushLog(t){ var r=$('log-rows'), d=document.createElement('div'); d.textContent=t; r.insertBefore(d,r.firstChild); while(r.children.length>8) r.removeChild(r.lastChild); }
+$('logo').onerror=function(){ this.onerror=null; this.src=new URL('media/levata-logo-wht.png', document.baseURI).href; }; $('logo').src = A.logo;
+
+renderRail();
+/* deep links from emails and QR codes: #people #pumps #pills #tour #brief #talk */
+(function(){
+  var h=(QS.stage||QS.view||(location.hash||'').replace('#','')).toLowerCase();
+  var si=['people','pumps','pills'].indexOf(h);
+  if(si>0){ setTimeout(function(){ setStage(si,false); }, 300); }
+  else if(si===0){ /* already People */ }
+  else if(h==='tour'){ setTimeout(function(){ startTour(false); }, 400); }
+  else if(h==='brief'){ setTimeout(function(){ revealGate('Solution brief'); }, 300); }
+  else if(h==='talk'){ setTimeout(bookOrGate, 300); }
+  else showIntro();
+})();
+
+/* =====================================================================
+   Explore (default), Tour (slim bar), Detail (one panel). Only one panel open at a time.
+   ===================================================================== */
+(function(){
+  var stg=$('stage'), card=$('card'), rc=document.querySelector('.rightcol'), lower=document.querySelector('.lower'), vid=$('card-vid');
+  var minimized=false, clipOn=false;
+  /* tour bar extras: clip on request, minimize, resume pill */
+  var clipBtn=document.createElement('button'); clipBtn.type='button'; clipBtn.className='t-clip'; clipBtn.id='t-clip'; clipBtn.setAttribute('aria-pressed','false'); clipBtn.textContent='▶ Watch clip';
+  $('tnav').insertBefore(clipBtn, $('t-next'));
+  var flow=document.createElement('div');flow.className='tour-flow';flow.setAttribute('aria-label','Illustrative integration: device captures the scan, application validates it, the record updates');
+  flow.innerHTML='<small>Illustrative event flow</small><span>1 · Device captures scan</span><span>2 · App validates it</span><span>3 · Record updates</span>';$('tnav').before(flow);
+  var minBtn=document.createElement('button'); minBtn.type='button'; minBtn.className='t-min'; minBtn.id='t-min'; minBtn.setAttribute('aria-label','Minimize the tour'); minBtn.textContent='–';
+  card.appendChild(minBtn);
+  var resume=document.createElement('button'); resume.type='button'; resume.className='t-resume'; resume.id='t-resume'; resume.hidden=true; stg.appendChild(resume);
+  function calm(){ var on=(!card.hidden && !card.classList.contains('tourbar')) || shellEl.classList.contains('rail-open') || clipOn; stg.classList.toggle('calm',on); }
+  function setClip(on){ clipOn=!!on; card.classList.toggle('clip',clipOn); clipBtn.setAttribute('aria-pressed',clipOn?'true':'false'); clipBtn.textContent=clipOn?'Hide clip':'▶ Watch clip';
+    try{ if(clipOn){ var p=vid.play(); if(p&&p.catch) p.catch(function(){}); } else vid.pause(); }catch(e){}
+    if(clipOn) track('tour_clip',{step:tourIdx+1}); calm(); }
+  function minimize(on){ minimized=!!on; if(minimized){ setClip(false); card.hidden=true; resume.hidden=false; resume.textContent='Resume tour · Step '+(tourIdx+1)+' of '+TOUR.length; }
+    else { card.hidden=false; resume.hidden=true; } }
+  clipBtn.addEventListener('click',function(){ setClip(!clipOn); });
+  minBtn.addEventListener('click',function(){ minimize(true); track('tour_minimize'); });
+  resume.addEventListener('click',function(){ minimize(false); });
+
+  var _showTourCard=showTourCard;
+  showTourCard=function(step,n){
+    _showTourCard(step,n);flow.hidden=!!step.cta;flow.querySelectorAll('span').forEach(function(el){el.classList.remove('active');});
+    card.classList.add('tourbar'); stg.classList.add('touring'); railOpen(false);
+    var hasClip=!!(step.vid || (ZVID[step.f] && ZVID[step.f][step.s]));
+    clipBtn.hidden=!hasClip; setClip(false);
+    rc.classList.toggle('open', step.f==='sys');
+    if(minimized){ card.hidden=true; resume.textContent='Resume tour · Step '+(n+1)+' of '+TOUR.length; }
+    calm();
+  };
+  var _stopTour=stopTour;
+  stopTour=function(){ var was=tourOn; _stopTour(); if(!was) return; minimized=false; setClip(false); resume.hidden=true; card.classList.remove('tourbar','clip'); stg.classList.remove('touring'); rc.classList.remove('open'); calm(); };
+
+  /* Detail: zone and device cards replace any open panel */
+  ['showZone','showHW','showDevice'].forEach(function(name){
+    var orig={showZone:showZone,showHW:showHW,showDevice:showDevice}[name];
+    var wrapped=function(){ card.classList.remove('tourbar','clip'); var r=orig.apply(null,arguments); railOpen(false); rc.classList.remove('open'); calm(); return r; };
+    if(name==='showZone') showZone=wrapped; else if(name==='showHW') showHW=wrapped; else showDevice=wrapped;
+  });
+  var _closeCard=closeCard; closeCard=function(){ _closeCard(); calm(); };
+  var _railOpen=railOpen; railOpen=function(on){ _railOpen(on); if(on){ if(!tourOn) closeCard(); rc.classList.remove('open'); } calm(); };
+
+  /* System of record: compact pill, click for the focused view with break-it and plain-English tag reads */
+  var log=document.querySelector('.log');
+  if(log){ var why=document.createElement('p'); why.className='log-why'; why.textContent='Illustrative events that show the workflow. Not patient data.'; log.insertBefore(why, $('log-rows')); rc.appendChild(log); var lh=log.querySelector('.log-h span'); if(lh) lh.textContent='Simulated event log'; }
+  $('sor').setAttribute('role','button'); $('sor').setAttribute('tabindex','0'); $('sor').setAttribute('aria-label','Simulated events. Open details');
+  function toggleSor(){ var o=!rc.classList.contains('open'); rc.classList.toggle('open',o); if(o){ if(!tourOn) closeCard(); _railOpen(false); track('sor_open'); } calm(); }
+  $('sor').addEventListener('click',toggleSor);
+  $('sor').addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggleSor(); } });
+
+  /* one caption line; the colour legend sits behind a small ? */
+  var q=document.createElement('button'); q.type='button'; q.className='now-q'; q.setAttribute('aria-label','What do the colours mean?'); q.textContent='?';
+  $('now').appendChild(q); q.addEventListener('click',function(){ lower.classList.toggle('show-legend'); });
+
+  /* dragging the store during the tour tucks the tour bar away; it resumes where it left off */
+  var down=null;
+  $('scene').addEventListener('pointerdown',function(e){ down={x:e.clientX,y:e.clientY}; });
+  $('scene').addEventListener('pointermove',function(e){ if(!down||!tourOn||minimized) return; if(Math.abs(e.clientX-down.x)+Math.abs(e.clientY-down.y)>10){ minimize(true); down=null; } });
+  window.addEventListener('pointerup',function(){ down=null; });
+
+  document.addEventListener('keydown',function(e){ if(e.key!=='Escape') return;
+    if(clipOn){ setClip(false); return; }
+    if(rc.classList.contains('open') && !tourOn){ rc.classList.remove('open'); calm(); return; }
+    if(!card.hidden && !tourOn){ closeCard(); } });
+  calm();
+})();
+/* =============================== 3D WORLD =============================== */
+function initWorld(){
+  var host=$('scene');
+  var W=Math.max(1,host.clientWidth), H=Math.max(1,host.clientHeight);
+  var SMALL = window.innerWidth<760;
+  /* quality tier: ?q=low|med|high overrides; otherwise phones and 4-core machines start at med, and the loop steps down if frames run slow */
+  var QFORCE=(QS.q||'').toLowerCase(); if(!/^(low|med|high)$/.test(QFORCE)) QFORCE='';
+  var TIER=QFORCE || ((SMALL || (navigator.hardwareConcurrency||8)<=4) ? 'med' : 'high');
+  var DPR=window.devicePixelRatio||1, curPR=TIER==='high'?Math.min(DPR,2):TIER==='med'?Math.min(DPR,1.5):1;
+  var renderer=new THREE.WebGLRenderer({antialias:true, alpha:true, powerPreference:'high-performance'});
+  renderer.setPixelRatio(curPR);
+  renderer.setSize(W,H);
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.0;
+  if('useLegacyLights' in renderer) renderer.useLegacyLights=true;
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  host.appendChild(renderer.domElement);
+
+  var V3=THREE.Vector3;
+  var scene=new THREE.Scene();
+  function C(h){ return new THREE.Color(h).convertSRGBToLinear(); }
+  function std(h,r,m){ return new THREE.MeshStandardMaterial({color:C(h), roughness:r==null?.8:r, metalness:m||0}); }
+  function bx(w,h,d){ return new THREE.BoxGeometry(w,h,d); }
+  function add(geo,mat,x,y,z,parent,noShadow){
+    var o=new THREE.Mesh(geo,mat); o.position.set(x||0,y||0,z||0);
+    if(!noShadow){ o.castShadow=true; o.receiveShadow=true; }
+    (parent||scene).add(o); return o;
+  }
+  var seed=11; function sr(){ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; }
+  var ENV=false;
+  if(THREE.RoomEnvironment && TIER!=='low'){ try{ var pmrem=new THREE.PMREMGenerator(renderer); scene.environment=pmrem.fromScene(new THREE.RoomEnvironment(),.04).texture; pmrem.dispose(); ENV=true; }catch(e){} }
+  var COL={azure:C('#1898ff'), blue:C('#1f69ff'), violet:C('#784dff'), peri:C('#7070ff'), amber:C('#ffb547'), flash:C('#8fd0ff'), flashV:C('#b9a2ff'), red:C('#ff5a6a')};
+
+  /* ---------- camera + controls ---------- */
+  var F=34, aspect=W/H, FOV=26, KD=F/(2*Math.tan(FOV*Math.PI/360));
+  /* perspective lens: real depth and foreshortening. "zoom" is kept as KD/distance so framing matches the old presets */
+  var camera=new THREE.PerspectiveCamera(FOV,aspect,2,600);
+  var _dir=new V3();
+  function setZ(z,tg){ tg=tg||target; _dir.subVectors(camera.position,tg); if(_dir.lengthSq()<1e-6) _dir.set(0,1,1); _dir.normalize().multiplyScalar(KD/z); camera.position.copy(tg).add(_dir); }
+  function getZ(){ return KD/Math.max(.01,camera.position.distanceTo(target)); }
+  var AZ=0.92, POL=0.98, DIST=180;
+  var target0=new V3(7.5,1,-3.2);
+  camera.position.set(target0.x+DIST*Math.sin(POL)*Math.sin(AZ), target0.y+DIST*Math.cos(POL), target0.z+DIST*Math.sin(POL)*Math.cos(AZ));
+  setZ(2.0*fit(),target0); camera.updateProjectionMatrix(); camera.lookAt(target0);
+  function fit(){ var a=W/H; return Math.max(.42, Math.min(1, a/1.55)); }
+
+  var controls=null, target=target0.clone();
+  if(THREE.OrbitControls){
+    controls=new THREE.OrbitControls(camera, renderer.domElement);
+    controls.target.copy(target0); target=controls.target;
+    controls.enableDamping=true; controls.dampingFactor=.08;
+    controls.enablePan=false; controls.minDistance=KD/3.6; controls.maxDistance=KD/.3;
+    controls.minPolarAngle=.45; controls.maxPolarAngle=1.22;
+    controls.rotateSpeed=.55; controls.zoomSpeed=.8; controls.autoRotateSpeed=.35;
+    controls.update();
+  }
+
+  if(HOOKS.init) HOOKS.init({renderer:renderer,scene:scene,camera:camera,tier:TIER,W:W,H:H,sun:null});
+
+  /* ---------- lights ---------- */
+  scene.add(new THREE.HemisphereLight(C('#eef1ff'), C('#5a4a3c'), ENV?.34:.72));
+  var bounce=new THREE.DirectionalLight(C('#ffe9cf'),.18); bounce.position.set(18,6,24); scene.add(bounce);
+  var sun=new THREE.DirectionalLight(C('#fff6ea'),1.32);
+  sun.position.set(12,32,20); sun.target.position.set(-1,0,0); scene.add(sun); scene.add(sun.target);
+  sun.castShadow=true; var smz=TIER==='low'?1024:TIER==='med'?2048:2048; sun.shadow.mapSize.set(smz,smz);
+  var shc=sun.shadow.camera; shc.left=-32; shc.right=32; shc.top=24; shc.bottom=-24; shc.near=1; shc.far=100;
+  sun.shadow.bias=-.0004; sun.shadow.normalBias=.03; sun.shadow.radius=3;
+  var fill=new THREE.DirectionalLight(C('#b9c2ff'),ENV?.18:.32); fill.position.set(-22,14,-12); scene.add(fill);
+
+  /* ---------- canvas textures ---------- */
+  var maxAniso=Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  function ctex(w,h,draw,rx,ry){
+    var c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h);
+    var t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=maxAniso;
+    if(rx){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx,ry); }
+    return t;
+  }
+  function reTex(t,rx,ry){ var n=t.clone(); n.needsUpdate=true; n.wrapS=n.wrapT=THREE.RepeatWrapping; n.repeat.set(rx,ry); return n; }
+  var aoTex=ctex(128,128,function(g,w,h){ g.shadowColor='rgba(0,0,0,0.7)'; g.shadowBlur=26; g.fillStyle='rgba(0,0,0,0.7)'; g.fillRect(30,30,w-60,h-60); });
+  var poolTex=ctex(128,128,function(g,w,h){ var gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(.45,'rgba(255,255,255,.45)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h); });
+  /* radio field falloff: strong at the antenna, gone at the edge of read range */
+  var falloffTex=ctex(4,128,function(g,w,h){ var gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#fff'); gr.addColorStop(.55,'#555'); gr.addColorStop(1,'#000'); g.fillStyle=gr; g.fillRect(0,0,w,h); });
+  falloffTex.colorSpace=THREE.NoColorSpace;
+  function pool(x,z,w,d,col,o){ var m=new THREE.MeshBasicMaterial({map:poolTex,color:col||0xffffff,transparent:true,opacity:o||.12,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+    var p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m); p.rotation.x=-Math.PI/2; p.position.set(x,.013,z); p.renderOrder=1; scene.add(p); return p; }
+  /* Levata asset plate, the way an integrator labels the hardware it installs */
+  var levPlateTex=ctex(256,72,function(g,w,h){ var gr=g.createLinearGradient(0,0,w,0); gr.addColorStop(0,'#784dff'); gr.addColorStop(1,'#1f69ff'); g.fillStyle=gr; g.fillRect(0,0,w,h);
+    g.fillStyle='#ffffff'; g.font='800 38px Inter, Arial, sans-serif'; g.textBaseline='middle'; g.textAlign='center'; g.fillText('levata',w/2,h/2-6);
+    g.font='600 13px Inter, Arial, sans-serif'; g.fillStyle='rgba(255,255,255,.85)'; g.fillText('HEALTHCARE',w/2,h-12); });
+  var levPlateMat=new THREE.MeshBasicMaterial({map:levPlateTex});
+  function ao(w,d,x,z,o){ var m=new THREE.MeshBasicMaterial({map:aoTex,transparent:true,opacity:o||.6,depthWrite:false});
+    var p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m); p.rotation.x=-Math.PI/2; p.position.set(x,.011,z); p.renderOrder=1; scene.add(p); return p; }
+  function cyl(a,b,h,s){ return new THREE.CylinderGeometry(a,b,h,s||12); }
+  function grp(x,z,ry,parent){ var g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=ry||0; (parent||scene).add(g); return g; }
+  function glow(hex,emi,int){ return new THREE.MeshStandardMaterial({color:C(hex),emissive:C(emi),emissiveIntensity:int==null?1:int,roughness:.3}); }
+
+  /* ---------- materials ---------- */
+  var M={
+    base:std('#0a0b3a',.55,.1), wall:std('#f1f1f4',.92), wallLow:std('#e4e6ee',.9), trim:std('#7070ff',.6),
+    steel:std('#8a9099',.42,.6), steelDark:std('#454a54',.5,.5), deck:std('#c9cdd4',.48,.3),
+    door:std('#b9bdc6',.55,.2), white:std('#f4f4f6',.55), black:std('#1d1f25',.6), counter:std('#e9e6e0',.6), top:std('#2b2f3d',.35,.1),
+    chrome:std('#c9ced6',.2,.9), glass:std('#a9bccb',.08,.6), oak:std('#c9a57a',.55), uph:std('#4a5a86',.92), pot:std('#2a2c33',.6), leaf:std('#3f6c48',.85),
+    readerW:std('#eef0f3',.4,.1), yellow:std('#e3b52a',.5), red:std('#c4271f',.45), blueBin:std('#2f62b3',.6)
+  };
+  var ledM=glow('#0b1a0b','#53d769',1.4);
+
+  /* ---------- floors ---------- */
+  var vinylTex=ctex(512,512,function(g,w,h){
+    g.fillStyle='#e6e8ec'; g.fillRect(0,0,w,h);
+    var id=g.getImageData(0,0,w,h), d=id.data; for(var i=0;i<d.length;i+=4){ var n=(sr()-.5)*14; d[i]+=n; d[i+1]+=n; d[i+2]+=n; } g.putImageData(id,0,0);
+    for(var k=0;k<400;k++){ g.fillStyle='rgba('+(sr()<.5?'90,96,120':'255,255,255')+','+(0.10+sr()*.15)+')'; g.fillRect(sr()*w,sr()*h,2,2); }
+    g.fillStyle='rgba(90,96,120,0.16)'; g.fillRect(0,0,w,2); g.fillRect(0,0,2,h); g.fillRect(0,h/2,w,1); g.fillRect(w/2,0,1,h);
+  });
+  var slab=add(bx(42.8,1.0,12.2),M.base,-1,-.5,-2.3); slab.castShadow=false;
+  var rim=new THREE.LineSegments(new THREE.EdgesGeometry(bx(42.8,1.0,12.2)), new THREE.LineBasicMaterial({color:C('#4b52c8'),transparent:true,opacity:.55}));
+  rim.position.set(-1,-.5,-2.3); scene.add(rim);
+  /* zone rectangles: x0, x1, z0, z1 */
+  var ZR={supply:[-22,-13,-8,-1.2], pharm:[-13,-4,-8,-1.2], room:[-4,7,-8,-1.2], admit:[7,20,-8,-1.2], hall:[-22,20,-1.2,3.4]};
+  var FLOORC={supply:'#d6dae2', pharm:'#e6eaf2', room:'#efe7da', admit:'#e9ecf2', hall:'#f3f1ec'};
+  Object.keys(ZR).forEach(function(k){ var r=ZR[k], w=r[1]-r[0], d=r[3]-r[2];
+    var f=new THREE.Mesh(new THREE.PlaneGeometry(w,d), new THREE.MeshStandardMaterial({map:reTex(vinylTex,w/2.4,d/2.4),color:C(FLOORC[k]),roughness:.42}));
+    f.rotation.x=-Math.PI/2; f.position.set((r[0]+r[1])/2,.003,(r[2]+r[3])/2); f.receiveShadow=true; scene.add(f); });
+  /* wayfinding stripe along the corridor */
+  (function(){ var m=new THREE.MeshStandardMaterial({color:C('#7070ff'),roughness:.5});
+    var s=new THREE.Mesh(new THREE.PlaneGeometry(41.6,.16),m); s.rotation.x=-Math.PI/2; s.position.set(-1,.006,-.55); s.receiveShadow=true; scene.add(s); })();
+
+  /* ---------- walls ---------- */
+  var capM=std('#20234a',.7), WH=3.4;
+  add(bx(42,WH,.2),M.wall,-1,WH/2,-8.1); add(bx(42.05,.06,.24),capM,-1,WH+.03,-8.1,null,true);
+  add(bx(.2,WH,11.4),M.wall,-22.1,WH/2,-2.3); add(bx(.24,.06,11.45),capM,-22.1,WH+.03,-2.3,null,true);
+  add(bx(42,.14,.03),M.trim,-1,.95,-7.985,null,true); add(bx(42,.1,.04),std('#9a9da6',.6),-1,.05,-7.98,null,true);
+  add(bx(.03,.14,11.4),M.trim,-21.985,.95,-2.3,null,true);
+  /* dividers between rooms, cut away low so every room reads from the default camera */
+  [-13,-4,7].forEach(function(x){ add(bx(.16,1.5,6.8),M.wallLow,x,.75,-4.6); add(bx(.2,.05,6.84),capM,x,1.525,-4.6,null,true); });
+  /* corridor-side half walls with a door opening per room: [zone, gap x0, gap x1] */
+  var DOORS={supply:[-18.6,-16.4], pharm:[-7.2,-5.0], room:[2.8,5.0], admit:[8.6,11.6]}, DZ=-1.2;
+  Object.keys(DOORS).forEach(function(k){ var r=ZR[k], g=DOORS[k];
+    [[r[0],g[0]],[g[1],r[1]]].forEach(function(s){ var w=s[1]-s[0]; if(w<.2) return; add(bx(w,.95,.14),M.wallLow,(s[0]+s[1])/2,.475,DZ); add(bx(w,.05,.18),capM,(s[0]+s[1])/2,.975,DZ,null,true); });
+    [g[0],g[1]].forEach(function(x){ add(bx(.1,2.3,.16),M.door,x,1.15,DZ); });
+    add(bx(g[1]-g[0]+.1,.14,.16),M.door,(g[0]+g[1])/2,2.3,DZ); });
+  /* room signs on the back wall */
+  function wallSign(text,x,w){ var t=ctex(768,128,function(g,W2,H2){ g.fillStyle='#14163f'; g.fillRect(0,0,W2,H2); var gr=g.createLinearGradient(0,0,W2,0); gr.addColorStop(0,'#784dff'); gr.addColorStop(1,'#1898ff'); g.fillStyle=gr; g.fillRect(0,H2-10,W2,10);
+      g.fillStyle='#ffffff'; g.font='700 62px Inter, Arial, sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(text,W2/2,H2/2-4); });
+    var m=new THREE.Mesh(new THREE.PlaneGeometry(w||3.0,(w||3.0)/6), new THREE.MeshBasicMaterial({map:t,toneMapped:false})); m.position.set(x,2.85,-7.985); scene.add(m); }
+  wallSign('EQUIPMENT + SUPPLY',-17.5,3.4); wallSign('PHARMACY',-8.5,2.6); wallSign('PATIENT ROOM 204',1.5,3.2); wallSign('ADMISSIONS',13.5,2.6);
+  /* wireless access points along the back wall */
+  [-20.5,-11.2,-2.4,8.6,18.6].forEach(function(x){ add(rbx(.26,.26,.05,.02),M.readerW,x,3.1,-7.97,null,true); add(bx(.03,.03,.01),ledM,x+.08,3.02,-7.94,null,true); });
+  /* ceiling light pools */
+  [[-17.5,-4.6],[-8.5,-4.6],[1.5,-4.6],[13.5,-4.6],[-14,1.1],[-4,1.1],[6,1.1],[15,1.1]].forEach(function(p){ pool(p[0],p[1],6,5.5,C('#f4f7ff'),.06); });
+
+  /* ---------- instanced items that flash when read ---------- */
+  var dummy=new THREE.Object3D(), tc=new THREE.Color();
+  function makeInst(geo,mat,list){ var im=new THREE.InstancedMesh(geo,mat,list.length), I={im:im,base:[],flash:new Float32Array(list.length),active:[],list:list};
+    list.forEach(function(b,i){ dummy.position.set(b.x,b.y,b.z); dummy.rotation.set(0,b.ry||0,0); dummy.scale.set(1,1,1); dummy.updateMatrix(); im.setMatrixAt(i,dummy.matrix); var c=b.col.clone(); I.base.push(c); im.setColorAt(i,c); });
+    im.instanceColor.needsUpdate=true; im.castShadow=true; im.receiveShadow=true; scene.add(im); return I; }
+  function flashInst(I,i){ if(I.flash[i]<=0) I.active.push(i); I.flash[i]=1; }
+  function decayInst(I,dt){ if(!I.active.length) return;
+    for(var j=I.active.length-1;j>=0;j--){ var i=I.active[j]; I.flash[i]-=dt*1.25; var f=Math.max(0,I.flash[i]); tc.copy(I.base[i]).lerp(COL.flash,f*.92); I.im.setColorAt(i,tc); if(I.flash[i]<=0){ I.flash[i]=0; I.active.splice(j,1); } }
+    I.im.instanceColor.needsUpdate=true; }
+  /* single meshes that glow when read */
+  var flashers=[];
+  function flashable(m){ m.material=m.material.clone(); m.userData.f=0; flashers.push(m); return m; }
+  function flash(m){ m.userData.f=1; }
+
+  /* ---------- equipment + supply room ---------- */
+  var binCols=['#2f62b3','#2f62b3','#e3b52a','#c4271f','#8c9097','#f2f2f4'].map(function(h){return C(h);}), binList=[];
+  (function(){ var X0=-21.4, X1=-14.2, Z=-7.55, LV=[.3,.85,1.4,1.95];
+    for(var x=X0;x<=X1+.01;x+=1.8){ add(bx(.05,2.4,.05),M.steel,x,1.2,Z-.22); add(bx(.05,2.4,.05),M.steel,x,1.2,Z+.22); }
+    LV.forEach(function(y){ add(bx(X1-X0+.1,.03,.5),M.deck,(X0+X1)/2,y,Z);
+      for(var x2=X0+.25;x2<X1-.1;x2+=.36){ if(sr()<.08) continue; binList.push({x:x2,y:y+.11,z:Z+.02,col:binCols[(sr()*binCols.length)|0]}); } });
+    ao(8,1.2,(X0+X1)/2,Z,.5); })();
+  var bins=makeInst(rbx(.3,.19,.36,.02), std('#ffffff',.6), binList);
+  /* bin labels */
+  (function(){ var lm=new THREE.InstancedMesh(new THREE.PlaneGeometry(.14,.07), std('#f6f6f3',.7), binList.length);
+    binList.forEach(function(b,i){ dummy.position.set(b.x,b.y-.03,b.z+.182); dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1); dummy.updateMatrix(); lm.setMatrixAt(i,dummy.matrix); }); scene.add(lm); })();
+  /* infusion pump on a rolling pole */
+  var tagMat=new THREE.MeshStandardMaterial({color:C('#0b1030'),emissive:C('#1898ff'),emissiveIntensity:.25,roughness:.4});
+  var pumpBody=std('#dfe3ea',.45,.05), bagM=new THREE.MeshStandardMaterial({color:C('#dff0ff'),transparent:true,opacity:.55,roughness:.1,depthWrite:false});
+  var pumpScr=glow('#0b1030','#3fb0ff',.9);
+  function ivPump(x,z,parent,ry){ var g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=ry||0; (parent||scene).add(g);
+    for(var i=0;i<5;i++){ var a=i/5*Math.PI*2, l=add(bx(.27,.025,.04),M.steelDark,Math.cos(a)*.135,.07,Math.sin(a)*.135,g); l.rotation.y=-a; add(new THREE.SphereGeometry(.028,8,6),M.black,Math.cos(a)*.27,.03,Math.sin(a)*.27,g,true); }
+    add(cyl(.014,.014,1.85,8),M.chrome,0,.98,0,g); add(bx(.3,.014,.014),M.chrome,0,1.9,0,g,true);
+    var bag=new THREE.Mesh(rbx(.11,.19,.035,.015),bagM); bag.position.set(.12,1.76,0); g.add(bag);
+    var body=flashable(add(rbx(.19,.26,.13,.025),pumpBody,0,1.14,.075,g));
+    var s=new THREE.Mesh(new THREE.PlaneGeometry(.12,.08),pumpScr); s.position.set(0,1.18,.142); g.add(s);
+    var tag=add(bx(.006,.045,.07),tagMat.clone(),.098,1.1,.075,g,true);
+    return {g:g,body:body,tag:tag}; }
+  var parked=[-6.6,-5.8,-5.0,-4.2,-3.4].map(function(z){ return ivPump(-14.2,z,null,-Math.PI/2); });
+  ao(1.1,4.4,-14.2,-5.0,.4);
+  (function(){ var m=new THREE.MeshStandardMaterial({color:C('#1f69ff'),roughness:.5}); [[-14.8,-5.0,.06,4.3],[-14.2,-7.15,1.2,.06],[-14.2,-2.85,1.2,.06]].forEach(function(p){ var t=new THREE.Mesh(new THREE.PlaneGeometry(p[2],p[3]),m); t.rotation.x=-Math.PI/2; t.position.set(p[0],.007,p[1]); scene.add(t); }); })();
+  /* supply cart */
+  function cart(x,z,ry){ var g=grp(x,z,ry);
+    [[-.4,-.24],[.4,-.24],[-.4,.24],[.4,.24]].forEach(function(p){ add(bx(.03,1.0,.03),M.steel,p[0],.55,p[1],g); add(cyl(.04,.04,.04,10),M.black,p[0],.03,p[1],g,true); });
+    [.3,.62,.94].forEach(function(y){ add(bx(.86,.025,.54),M.deck,0,y,0,g); });
+    add(rbx(.3,.19,.36,.02),M.blueBin,-.2,.42,0,g); add(rbx(.3,.19,.36,.02),M.yellow,.2,.42,0,g); add(rbx(.3,.19,.36,.02),M.white,-.2,.74,0,g); ao(1.3,.9,x,z,.4); return g; }
+  cart(-19.6,-3.4,.2);
+
+  /* ---------- pharmacy ---------- */
+  var medCols=['#f4f4f6','#f4f4f6','#dfe8f5','#7070ff','#1898ff','#e3b52a','#c4271f'].map(function(h){return C(h);}), medList=[];
+  (function(){ var X0=-12.3, X1=-4.7, Z=-7.6, LV=[.5,.9,1.3,1.7,2.1];
+    for(var x=X0;x<=X1+.01;x+=1.9) add(bx(.04,2.4,.4),M.white,x,1.2,Z);
+    LV.forEach(function(y){ add(bx(X1-X0,.025,.4),M.white,(X0+X1)/2,y,Z);
+      for(var x2=X0+.14;x2<X1-.1;x2+=.17){ if(sr()<.1) continue; medList.push({x:x2,y:y+.075,z:Z+.08,col:medCols[(sr()*medCols.length)|0]}); } });
+    ao(8,1,(X0+X1)/2,Z,.45); })();
+  var meds=makeInst(rbx(.13,.13,.1,.012), std('#ffffff',.6), medList);
+  add(rbx(5.6,.9,.85,.03),M.counter,-8.6,.45,-4.6); add(rbx(5.7,.04,.95,.015),M.top,-8.6,.92,-4.6); ao(6.4,1.6,-8.6,-4.6,.5);
+  /* RFID tray station on the bench */
+  var TRAY=new V3(-9.8,.94,-4.6), trayItems=[];
+  var trayFieldM=new THREE.MeshBasicMaterial({color:COL.azure,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,side:THREE.DoubleSide});
+  (function(){ var g=new THREE.Group(); g.position.copy(TRAY); scene.add(g);
+    add(rbx(.78,.03,.6,.012),M.readerW,0,.015,0,g); add(rbx(.04,.42,.6,.012),M.readerW,-.39,.23,0,g); add(rbx(.04,.42,.6,.012),M.readerW,.39,.23,0,g); add(rbx(.82,.04,.6,.012),M.readerW,0,.45,0,g);
+    var lp=new THREE.Mesh(new THREE.PlaneGeometry(.3,.085),levPlateMat); lp.position.set(0,.45,.302); g.add(lp); add(bx(.03,.02,.01),ledM,.33,.45,.302,g,true);
+    add(rbx(.6,.03,.44,.012),std('#6e7684',.5),0,.05,0,g);
+    for(var i=0;i<8;i++){ var c=['#f4f4f6','#7070ff','#1898ff','#e3b52a'][i%4]; trayItems.push(flashable(add(rbx(.11,.1,.09,.012),std(c,.6),-.21+(i%4)*.14,.115,-.09+((i/4)|0)*.18,g))); }
+    var f=new THREE.Mesh(bx(.72,.36,.54),trayFieldM); f.position.y=.24; g.add(f); })();
+  /* label printer and bench monitor */
+  var devDark=std('#2b2d33',.45,.2);
+  function printer(x,y,z,ry){ var g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry||0; scene.add(g);
+    var b=flashable(add(rbx(.26,.22,.3,.02),devDark,0,.11,0,g)); var pp=new THREE.Mesh(new THREE.PlaneGeometry(.14,.04),levPlateMat); pp.position.set(0,.17,.151); g.add(pp);
+    add(bx(.2,.012,.08),std('#f4f2ec',.7),0,.02,.19,g,true); add(bx(.02,.02,.01),ledM,.09,.07,.151,g,true); return b; }
+  var lblPrinter=printer(-7.0,.94,-4.6,0);
+  function monitor(x,y,z,ry,tex){ var g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry||0; scene.add(g);
+    add(rbx(.2,.015,.16,.006),M.black,0,.008,0,g,true); add(rbx(.03,.2,.03,.01),M.black,0,.11,0,g,true); add(rbx(.52,.32,.03,.01),M.black,0,.34,0,g);
+    var s=new THREE.Mesh(new THREE.PlaneGeometry(.48,.28), tex?new THREE.MeshBasicMaterial({map:tex,toneMapped:false}):glow('#0b1030','#1f69ff',.6)); s.position.set(0,.34,.017); g.add(s); return g; }
+  var ehrTex=ctex(384,224,function(g,w,h){ g.fillStyle='#eef1f6'; g.fillRect(0,0,w,h); g.fillStyle='#1b2340'; g.fillRect(0,0,w,34); g.fillStyle='#fff'; g.font='700 17px Inter, Arial, sans-serif'; g.textBaseline='middle'; g.fillText('Clinical record  |  demo',12,18);
+    for(var i=0;i<5;i++){ g.fillStyle=i%2?'#ffffff':'#f7f9fc'; g.fillRect(10,46+i*32,w-20,28); g.fillStyle='#c5cbd8'; g.fillRect(20,56+i*32,120+(i*37)%90,8); g.fillStyle=i===1?'#53d769':'#8fa8d8'; g.fillRect(w-70,54+i*32,44,12); } });
+  monitor(-8.4,.94,-4.75,Math.PI,ehrTex);
+  /* medication cart waiting at the pharmacy door */
+  (function(){ var g=grp(-6.1,-2.3,.1); add(rbx(.62,.95,.46,.03),M.white,0,.6,0,g); for(var i=0;i<4;i++) add(bx(.56,.012,.01),M.steelDark,0,.32+i*.2,.232,g,true);
+    [[-.26,-.18],[.26,-.18],[-.26,.18],[.26,.18]].forEach(function(p){ add(cyl(.04,.04,.04,10),M.black,p[0],.05,p[1],g,true); }); add(rbx(.66,.03,.5,.01),M.top,0,1.09,0,g); ao(1,.8,-6.1,-2.3,.4); })();
+
+  /* ---------- patient room ---------- */
+  var skinA=std('#d8a982',.6), BED=new V3(1.0,0,-5.9);
+  var wbMat=new THREE.MeshStandardMaterial({color:C('#ffffff'),emissive:C('#1898ff'),emissiveIntensity:0,roughness:.5});
+  var wristband;
+  (function(){ var g=grp(BED.x,BED.z,0);
+    add(rbx(1.0,.12,2.15,.04),M.steelDark,0,.42,0,g);
+    [[-.45,-.98],[.45,-.98],[-.45,.98],[.45,.98]].forEach(function(p){ add(cyl(.03,.03,.36,8),M.steel,p[0],.18,p[1],g); add(cyl(.05,.05,.04,10),M.black,p[0],.03,p[1],g,true); });
+    add(rbx(.96,.16,2.05,.06),M.white,0,.56,0,g);
+    add(rbx(1.04,.66,.06,.02),std('#cfd3da',.5),0,.78,-1.09,g); add(rbx(1.04,.4,.06,.02),std('#cfd3da',.5),0,.64,1.09,g);
+    [-.5,.5].forEach(function(x){ add(rbx(.03,.2,.9,.01),std('#cfd3da',.5),x,.72,-.1,g); });
+    add(rbx(.56,.09,.34,.05),std('#fbfbfd',.85),0,.685,-.8,g);
+    add(rbx(.96,.32,.98,.1),std('#8fa8d8',.9),0,.8,.6,g);
+    /* stand-in patient: replaced by a rigged character in a gown when the character models load */
+    var pp=[]; pp.push(add(rbx(.44,.17,.9,.07),std('#bcd9d6',.9),0,.74,-.2,g));
+    var hd=add(new THREE.SphereGeometry(.105,18,14),skinA,0,.83,-.82,g); hd.scale.set(.92,1,1.05); pp.push(hd);
+    var hr=add(new THREE.SphereGeometry(.11,18,10,0,Math.PI*2,0,Math.PI*.5),std('#8a8f98',.9),0,.84,-.85,g); hr.rotation.x=-.9; pp.push(hr);
+    var arm=add(cyl(.04,.035,.5,10),skinA,.36,.7,-.02,g); arm.rotation.x=Math.PI/2; pp.push(arm); pp.push(add(new THREE.SphereGeometry(.042,10,8),skinA,.36,.7,.25,g,true));
+    pp.forEach(function(m){ m.name='proc:patient'; });
+    wristband=add(cyl(.046,.046,.04,16),wbMat,.36,.7,.15,g,true); wristband.rotation.x=Math.PI/2; wristband.name='slot:wristband';
+    ao(1.6,2.7,BED.x,BED.z,.55); })();
+  var WRIST=new V3(BED.x+.36,.75,BED.z+.05);
+  var bedPump=ivPump(-.15,-6.7,null,.5); ao(.8,.8,-.15,-6.7,.35);
+  /* bedside table, wall arm with patient monitor, window, visitor chair */
+  add(rbx(.5,.7,.45,.02),M.oak,2.15,.35,-7.45); add(rbx(.56,.03,.5,.01),M.white,2.15,.715,-7.45);
+  (function(){ add(bx(.06,.5,.06),M.steel,-.9,1.7,-7.95,null,true); var a=add(bx(.5,.04,.04),M.steel,-.68,1.75,-7.7,null,true); a.rotation.y=-.9;
+    var vt=ctex(256,160,function(g,w,h){ g.fillStyle='#04081f'; g.fillRect(0,0,w,h); [['#53d769',40],['#3fb0ff',80],['#ffb547',120]].forEach(function(r){ g.strokeStyle=r[0]; g.lineWidth=3; g.beginPath(); for(var x=0;x<w*.7;x+=4){ var y=r[1]+((x%48)<8?-18:(x%48)<14?12:0)*(r[1]===40?1:.4); if(x===0) g.moveTo(x,y); else g.lineTo(x,y); } g.stroke(); g.fillStyle=r[0]; g.font='700 26px Inter, Arial'; g.fillText(r[1]===40?'72':r[1]===80?'98':'16',w*.76,r[1]+10); }); });
+    var mg=new THREE.Group(); mg.position.set(-.5,1.75,-7.5); mg.rotation.y=.5; scene.add(mg); add(rbx(.5,.34,.05,.015),M.readerW,0,0,0,mg); var s=new THREE.Mesh(new THREE.PlaneGeometry(.44,.28),new THREE.MeshBasicMaterial({map:vt,toneMapped:false})); s.position.z=.027; mg.add(s); })();
+  (function(){ var wm=new THREE.MeshBasicMaterial({color:C('#cfe6ff'),toneMapped:false}); var w=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.3),wm); w.position.set(4.9,1.85,-7.985); scene.add(w);
+    add(bx(2.3,.06,.05),M.white,4.9,2.52,-7.97,null,true); add(bx(2.3,.06,.05),M.white,4.9,1.18,-7.97,null,true); add(bx(.05,1.34,.05),M.white,4.9,1.85,-7.97,null,true); add(bx(.05,1.34,.05),M.white,3.78,1.85,-7.97,null,true); add(bx(.05,1.34,.05),M.white,6.02,1.85,-7.97,null,true); })();
+  function chair(x,z,ry){ var g=grp(x,z,ry); add(rbx(.5,.08,.5,.03),M.uph,0,.45,0,g); add(rbx(.5,.5,.07,.03),M.uph,0,.74,-.22,g); [[-.2,-.2],[.2,-.2],[-.2,.2],[.2,.2]].forEach(function(p){ add(cyl(.018,.018,.42,6),M.steel,p[0],.21,p[1],g); }); ao(.8,.8,x,z,.35); }
+  chair(5.9,-6.9,-.5);
+  /* workstation on wheels */
+  function wow(x,z,ry){ var g=grp(x,z,ry);
+    add(rbx(.5,.05,.5,.02),M.readerW,0,.1,0,g); [[-.2,-.2],[.2,-.2],[-.2,.2],[.2,.2]].forEach(function(p){ add(cyl(.04,.04,.04,10),M.black,p[0],.04,p[1],g,true); });
+    add(rbx(.07,1.0,.07,.02),M.readerW,0,.62,-.08,g); add(rbx(.62,.04,.46,.015),M.readerW,0,1.08,0,g);
+    add(rbx(.03,.3,.03,.01),M.readerW,0,1.25,-.18,g,true); add(rbx(.5,.32,.03,.01),M.black,0,1.5,-.18,g);
+    var s=new THREE.Mesh(new THREE.PlaneGeometry(.46,.28),new THREE.MeshBasicMaterial({map:ehrTex,toneMapped:false})); s.position.set(0,1.5,-.163); g.add(s);
+    add(rbx(.34,.015,.12,.005),M.black,-.06,1.108,.08,g,true);
+    var sc=add(rbx(.05,.13,.05,.015),M.white,.24,1.17,.1,g,true); sc.rotation.z=-.3; add(rbx(.07,.05,.06,.018),M.white,.27,1.24,.1,g,true);
+    add(rbx(.3,.12,.3,.02),M.readerW,0,.82,.02,g); ao(.9,.9,x,z,.4); return g; }
+  wow(5.2,-3.6,-2.4); wow(8.4,1.9,.5);
+
+  /* ---------- admissions ---------- */
+  add(rbx(4.8,1.05,.8,.03),M.counter,12.6,.525,-4.4); add(rbx(4.9,.04,.9,.015),M.top,12.6,1.07,-4.4); ao(5.6,1.6,12.6,-4.4,.5);
+  monitor(13.3,1.09,-4.55,Math.PI,ehrTex);
+  var wbPrinter=printer(11.3,1.09,-4.35,0), WBP=new V3(11.3,1.3,-4.35);
+  var wbStrip=flashable(add(bx(.03,.004,.24),std('#ffffff',.5),11.3,1.1,-3.98,null,true));
+  [15.4,16.5,17.6].forEach(function(x){ chair(x,-7.3,0); });
+  (function(x,z){ var pg=grp(x,z,0); add(cyl(.3,.24,.55,18),M.pot,0,.275,0,pg); [[0,.95,0,.38],[.2,.8,.12,.3],[-.18,.82,-.1,.3],[.05,1.18,.02,.26]].forEach(function(p){ add(new THREE.SphereGeometry(p[3],14,10),M.leaf,p[0],p[1],p[2],pg); }); })(19,-7.1);
+
+  /* ---------- nurse station ---------- */
+  add(rbx(5.6,1.05,.7,.03),M.counter,2,.525,2.5); add(rbx(5.7,.04,.8,.015),M.top,2,1.07,2.5); ao(6.6,1.6,2,2.5,.5);
+  monitor(1.2,1.09,2.6,Math.PI,ehrTex); monitor(2.7,1.09,2.6,Math.PI,ehrTex);
+  var BADGE=new V3(3.75,1.1,2.4);
+  var badgePadM=new THREE.MeshBasicMaterial({color:COL.azure,transparent:true,opacity:0,toneMapped:false,depthWrite:false});
+  add(rbx(.16,.03,.12,.01),M.black,BADGE.x,1.105,BADGE.z); (function(){ var p=new THREE.Mesh(bx(.2,.006,.16),badgePadM); p.position.set(BADGE.x,1.125,BADGE.z); scene.add(p); })();
+  cart(15.2,2.6,-.3);
+
+  /* ---------- people ---------- */
+  function person(o){
+    var g=new THREE.Group(), body=new THREE.Group(); g.add(body);
+    var shirt=std(o.shirt,.85), pants=std(o.pants||'#17181d',.8), skin=std(o.skin,.6), hair=std(o.hair||'#1b1512',.9), shoe=std('#141418',.6);
+    var legs=[], arms=[];
+    [.095,-.095].forEach(function(x){ var lg=new THREE.Group(); lg.position.set(x,.88,0); body.add(lg);
+      add(new THREE.CylinderGeometry(.078,.062,.82,12),pants,0,-.41,0,lg);
+      var sh=add(new THREE.SphereGeometry(.075,12,8),shoe,0,-.83,.05,lg); sh.scale.set(.85,.5,1.7); legs.push(lg); });
+    var hip=add(new THREE.CylinderGeometry(.175,.16,.22,16),pants,0,.93,0,body); hip.scale.z=.68;
+    var tor=add(new THREE.CylinderGeometry(.2,.168,.52,18),shirt,0,1.2,0,body); tor.scale.z=.62;
+    var shd=add(new THREE.SphereGeometry(.2,18,10),shirt,0,1.44,0,body); shd.scale.set(1.08,.42,.64);
+    add(new THREE.CylinderGeometry(.045,.05,.1,10),skin,0,1.55,0,body);
+    var head=add(new THREE.SphereGeometry(.108,20,16),skin,0,1.67,.005,body); head.scale.set(.92,1.1,1);
+    var hr=add(new THREE.SphereGeometry(.114,20,10,0,Math.PI*2,0,Math.PI*.55),hair,0,1.69,-.01,body); hr.scale.set(.94,1.08,1.02);
+    if(o.vest){ var vs=add(new THREE.CylinderGeometry(.212,.182,.46,18),std('#d4e348',.6),0,1.21,0,body); vs.scale.z=.66;
+      var st=add(new THREE.CylinderGeometry(.215,.2,.04,18),std('#d9dde2',.25,.6),0,1.1,0,body); st.scale.z=.67; }
+    if(o.lanyard){ add(bx(.02,.28,.008),std('#1f69ff',.6),0,1.34,.122,body); add(bx(.07,.095,.008),M.white,0,1.17,.118,body); }
+    [.255,-.255].forEach(function(x){ var ag=new THREE.Group(); ag.position.set(x,1.43,0); body.add(ag);
+      add(new THREE.CylinderGeometry(.06,.052,.3,10),shirt,0,-.14,0,ag); add(new THREE.CylinderGeometry(.045,.038,.3,10),skin,0,-.43,0,ag); add(new THREE.SphereGeometry(.045,10,8),skin,0,-.6,0,ag,true);
+      var hand=new THREE.Object3D(); hand.position.set(0,-.62,0); ag.add(hand); arms.push({g:ag,hand:hand}); });
+    var cs=new THREE.Mesh(new THREE.PlaneGeometry(.75,.6), new THREE.MeshBasicMaterial({map:aoTex,transparent:true,opacity:.5,depthWrite:false}));
+    cs.rotation.x=-Math.PI/2; cs.position.y=.014; cs.renderOrder=1; g.add(cs);
+    scene.add(g);
+    var P={g:g, body:body, legs:legs, armR:arms[1], armL:arms[0], head:head, ph:Math.random()*6}; g.userData.person=P; if(o.id) g.name='person:'+o.id; return P;
+  }
+  function animWalk(p,dt,speed,amp){ p.ph+=dt*speed; var s=Math.sin(p.ph)*amp; p.legs[0].rotation.x=s; p.legs[1].rotation.x=-s; p.body.position.y=Math.abs(Math.sin(p.ph))*.025*(amp>0?1:0); }
+  function face(p,dx,dz){ p.g.rotation.y=Math.atan2(dx,dz); }
+  var devBlack=std('#16171b',.45,.15), devHead=std('#24262c',.4,.2);
+  var devScreen=new THREE.MeshStandardMaterial({color:C('#0b1030'),emissive:C('#1f69ff'),emissiveIntensity:.75,roughness:.2});
+  /* TC22R-style integrated RFID handheld, modeled with rounded forms: phone on a sled, angled pistol grip,
+     rounded RFID antenna head. Local -y points where the reader is aimed. */
+  function rbx(w,h,d,r){ return THREE.RoundedBoxGeometry ? new THREE.RoundedBoxGeometry(w,h,d,3,Math.min(r,w/2-.001,h/2-.001,d/2-.001)) : bx(w,h,d); }
+  var devGrey=std('#3a3d45',.3,.4), devLed=new THREE.MeshStandardMaterial({color:C('#0b1a0b'),emissive:C('#53d769'),emissiveIntensity:1.2});
+  function handheld(arm){ var dev=new THREE.Group(); dev.name='slot:handheld'; arm.hand.add(dev);
+    var grip=add(rbx(.044,.064,.13,.02),devBlack,0,.005,-.03,dev); grip.rotation.x=.28;
+    add(rbx(.016,.03,.022,.007),devGrey,0,-.035,.012,dev);
+    add(rbx(.078,.22,.062,.022),devBlack,0,-.085,.068,dev);
+    add(rbx(.112,.08,.122,.036),devHead,0,-.215,.07,dev);
+    add(rbx(.084,.008,.088,.003),devGrey,0,-.257,.07,dev);
+    add(rbx(.074,.165,.012,.007),devBlack,0,-.08,.106,dev);
+    var scr=new THREE.Mesh(new THREE.PlaneGeometry(.064,.148),devScreen); scr.position.set(0,-.08,.1125); dev.add(scr);
+    add(bx(.012,.006,.004),devLed,.026,-.168,.1,dev,true);
+    return dev; }
+  function coneMesh(arm,len,rad,col){
+    var g=new THREE.ConeGeometry(rad,len,32,1,true);
+    var m=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.16,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false});
+    m.alphaMap=falloffTex; m.opacity=.3;
+    var c=new THREE.Mesh(g,m); c.position.y=-.62-len/2; arm.g.add(c);
+    var g2=new THREE.ConeGeometry(rad*.45,len,24,1,true); var c2=new THREE.Mesh(g2,m.clone()); c2.material.opacity=.2; c2.position.y=-.62-len/2; arm.g.add(c2);
+    /* wavefronts: spherical shells that leave the antenna and fade with range */
+    var ha=Math.atan(rad/len), shells=[];
+    for(var i=0;i<3;i++){ var sm=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false});
+      var sh=new THREE.Mesh(new THREE.SphereGeometry(1,24,3,0,Math.PI*2,0,ha),sm); sh.rotation.x=Math.PI; sh.position.y=-.62; arm.g.add(sh); shells.push(sh); }
+    return {a:c,b:c2,s:shells,len:len,ph:Math.random()}; }
+  function waves(cn,dt,on){ cn.ph=(cn.ph+dt*.9)%1; for(var i=0;i<cn.s.length;i++){ var p=(cn.ph+i/cn.s.length)%1, sh=cn.s[i];
+    sh.visible=on; if(!on) continue; sh.scale.setScalar(.05+p*cn.len); sh.material.opacity=(1-p)*(1-p)*.42; } }
+  /* clinical handheld: a slim healthcare mobile computer held in the hand, scanner at the top edge */
+  function clinDevice(arm){ var dev=new THREE.Group(); dev.name='slot:handheld'; arm.hand.add(dev);
+    add(rbx(.078,.17,.016,.007),std('#f4f4f6',.4),0,-.06,.03,dev); var scr=new THREE.Mesh(new THREE.PlaneGeometry(.066,.14),devScreen); scr.position.set(0,-.058,.0385); dev.add(scr);
+    add(rbx(.05,.012,.012,.004),devGrey,0,-.148,.03,dev,true); return dev; }
+  function scrubs(id,col,skin,hair){ return person({id:id,shirt:col,pants:col,skin:skin,hair:hair,lanyard:true}); }
+  /* bedside nurse with a clinical handheld */
+  var NU=scrubs('nurse-bedside','#2a8f96','#b98563','#1b1512'); NU.g.position.set(BED.x+1.2,0,BED.z+.2); face(NU,-1,0);
+  clinDevice(NU.armR); var NUcone=coneMesh(NU.armR,.75,.2,COL.azure); NU.armR.g.rotation.x=-1.25; NU.armL.g.rotation.x=-.5;
+  var medBox=flashable(add(rbx(.09,.07,.05,.012),std('#f4f4f6',.6),0,0,0)); NU.armL.hand.add(medBox); medBox.position.set(0,0,.03); medBox.name='slot:med';
+  /* doctor at the foot of the bed */
+  var DOC=person({id:'doctor',shirt:'#f4f4f6',pants:'#2d3b55',skin:'#c99a76',hair:'#2a1c14',lanyard:true}); DOC.g.position.set(BED.x+.1,0,BED.z+1.75); face(DOC,0,-1); DOC.armR.g.rotation.x=-.5;
+  /* station nurse */
+  var SN=scrubs('nurse-station','#2a8f96','#e2b996','#6b4a2b'); SN.g.position.set(3.2,0,1.75); face(SN,.5,1); SN.armR.g.rotation.x=-.9; SN.armL.g.rotation.x=-.4;
+  /* pharmacist in a white coat */
+  var PH=person({id:'pharmacist',shirt:'#f4f4f6',pants:'#2d3b55',skin:'#8d5a3b',hair:'#151012',lanyard:true}); PH.g.position.set(-9.5,0,-5.5); face(PH,0,1); PH.armR.g.rotation.x=-.8; PH.armL.g.rotation.x=-.8;
+  /* supply tech scanning bins */
+  var ST=scrubs('supply-tech','#34406b','#7a4b33','#120d0b'); face(ST,0,-1); clinDevice(ST.armR); var STcone=coneMesh(ST.armR,1.3,.5,COL.azure);
+  /* admissions clerk and an arriving patient */
+  var CL=person({id:'clerk',shirt:'#4a5a86',pants:'#1d1f25',skin:'#f0c7a5',hair:'#3a2a1e',lanyard:true}); CL.g.position.set(12.4,0,-5.3); face(CL,0,1); CL.armR.g.rotation.x=-.7; CL.armL.g.rotation.x=-.7;
+  var PW=person({id:'patient-wait',shirt:'#7a4b3a',pants:'#3a3f4b',skin:'#e0b08c',hair:'#3a2a1e'}); PW.g.position.set(14.5,0,-6.9); face(PW,0,1); PW.seat=[16.5,-7.02,0,-.02];
+  var VI=person({id:'visitor',shirt:'#b65a3c',pants:'#2a2c33',skin:'#6f4630',hair:'#0f0b0a'}); VI.g.position.set(12.0,0,-3.4); face(VI,.1,-1); VI.armR.g.rotation.x=-.5;
+  /* transporter moving a pump along the corridor */
+  var TR=scrubs('transporter','#6b7280','#d8a982','#3a2a1e'); TR.armR.g.rotation.x=-.9; TR.armL.g.rotation.x=-.9;
+  var movePump=ivPump(0,0,null,0);
+  /* a pump left at the end of the corridor */
+  var strayPump=ivPump(19.1,2.7,null,-2.2); ao(.8,.8,19.1,2.7,.35);
+
+  /* ---------- fixed RFID readers: above two doorways, in the equipment room, in the corridor ---------- */
+  var fieldMats=[];
+  function doorReader(k){ var g=DOORS[k], cx=(g[0]+g[1])/2, grpR=new THREE.Group(); grpR.position.set(cx,0,DZ); scene.add(grpR);
+    add(rbx(.5,.1,.2,.02),M.readerW,0,2.44,.02,grpR); add(bx(.03,.02,.01),ledM,.2,2.44,.125,grpR,true);
+    var lp=new THREE.Mesh(new THREE.PlaneGeometry(.24,.068),levPlateMat); lp.position.set(-.05,2.44,.122); grpR.add(lp);
+    var fm=new THREE.MeshBasicMaterial({color:COL.azure,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,side:THREE.DoubleSide}); fieldMats.push(fm);
+    var f=new THREE.Mesh(bx(g[1]-g[0]-.12,2.2,.5),fm); f.position.y=1.12; grpR.add(f);
+    return {x:cx,fm:fm,g:grpR,pulse:0}; }
+  var DR={supply:doorReader('supply'), room:doorReader('room')};
+  var atrGeo=new THREE.LatheGeometry([new THREE.Vector2(0,.05),new THREE.Vector2(.12,.05),new THREE.Vector2(.165,.042),new THREE.Vector2(.188,.025),new THREE.Vector2(.19,-.02),new THREE.Vector2(.18,-.036),new THREE.Vector2(.15,-.046),new THREE.Vector2(.08,-.052),new THREE.Vector2(0,-.054)],48);
+  var haloMat=new THREE.MeshBasicMaterial({color:COL.azure,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,side:THREE.DoubleSide});
+  var domeMat=new THREE.MeshBasicMaterial({color:COL.azure,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false});
+  var poleReaders=[[-15.0,-5.0],[-10,1.1],[16.5,1.3]].map(function(p){ var g=new THREE.Group(); g.position.set(p[0],3.0,p[1]); scene.add(g);
+    add(cyl(.015,.015,.5,6),M.steel,0,.28,0,g,true); add(atrGeo,M.readerW,0,0,0,g); add(bx(.022,.006,.022),ledM,.15,-.045,0,g,true);
+    var h=new THREE.Mesh(new THREE.RingGeometry(.21,.235,48),haloMat); h.rotation.x=-Math.PI/2; h.position.y=-.055; h.renderOrder=6; g.add(h);
+    var d=new THREE.Mesh(new THREE.SphereGeometry(2.4,24,10,0,Math.PI*2,0,Math.PI/2),domeMat); d.rotation.x=Math.PI; g.add(d); g.scale.setScalar(1.3); return {g:g,x:p[0],z:p[1]}; });
+
+  /* ---------- zone overlays ---------- */
+  var zoneFx={};
+  Object.keys(ZR).forEach(function(k){
+    var r=ZR[k], w=r[1]-r[0], d=r[3]-r[2], cx=(r[0]+r[1])/2, cz=(r[2]+r[3])/2;
+    var om=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+    var ov=new THREE.Mesh(new THREE.PlaneGeometry(w-.1,d-.1),om); ov.rotation.x=-Math.PI/2; ov.position.set(cx,.03,cz); ov.renderOrder=2; scene.add(ov);
+    var bm=new THREE.MeshBasicMaterial({color:COL.azure,transparent:true,opacity:0,toneMapped:false,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+    var t=.07;
+    [[w-.3,t,cx,r[2]+.15],[w-.3,t,cx,r[3]-.15],[t,d-.3,r[0]+.15,cz],[t,d-.3,r[1]-.15,cz]].forEach(function(b){ var m=new THREE.Mesh(new THREE.PlaneGeometry(b[0],b[1]),bm); m.rotation.x=-Math.PI/2; m.position.set(b[2],.04,b[3]); m.renderOrder=3; scene.add(m); });
+    zoneFx[k]={om:om,bm:bm,o:0,b:0};
+  });
+  var TINT={idle:0,live:0,offline:.07}, BORD={idle:.0,live:.85,offline:.9};
+
+  /* ---------- clinical systems: a wall-mounted monitor in the corridor ---------- */
+  var dash=new THREE.Group(); dash.position.set(-21.97,2.15,1.1); dash.rotation.y=Math.PI/2; dash.scale.setScalar(.9); scene.add(dash);
+  var MON_W=4.2, MON_H=2.36;
+  var monBezel=new THREE.Mesh(bx(MON_W+.16,MON_H+.16,.07), std('#0c0d12',.35,.3)); monBezel.position.z=.04; monBezel.castShadow=true; dash.add(monBezel);
+  var monGlowMat=new THREE.MeshBasicMaterial({color:COL.azure,transparent:true,opacity:0,toneMapped:false,depthWrite:false});
+  var monGlow=new THREE.Mesh(new THREE.PlaneGeometry(MON_W+.5,MON_H+.5),monGlowMat); monGlow.position.z=.003; dash.add(monGlow);
+  var sC=document.createElement('canvas'); sC.width=1024; sC.height=576; var sg=sC.getContext('2d');
+  var sTex=new THREE.CanvasTexture(sC); sTex.colorSpace=THREE.SRGBColorSpace; sTex.anisotropy=maxAniso;
+  var monScreen=new THREE.Mesh(new THREE.PlaneGeometry(MON_W,MON_H), new THREE.MeshBasicMaterial({map:sTex,toneMapped:false}));
+  monScreen.position.z=.08; dash.add(monScreen);
+  function rr2(x,y,w,h,r){ sg.beginPath(); sg.moveTo(x+r,y); sg.arcTo(x+w,y,x+w,y+h,r); sg.arcTo(x+w,y+h,x,y+h,r); sg.arcTo(x,y+h,x,y,r); sg.arcTo(x,y,x+w,y,r); sg.closePath(); }
+  function drawScreen(){
+    var w=1024,h=576, g=sg; g.clearRect(0,0,w,h);
+    var bg=g.createLinearGradient(0,0,0,h); bg.addColorStop(0,'#0a0c3a'); bg.addColorStop(1,'#000021'); g.fillStyle=bg; g.fillRect(0,0,w,h);
+    var gaps=anyOff();
+    g.fillStyle=gaps?'#ffb547':'#1898ff'; g.fillRect(0,0,w,8);
+    g.textBaseline='alphabetic'; g.textAlign='left'; g.fillStyle='#9fa1c4'; g.font='600 30px Inter, sans-serif'; g.fillText('Clinical systems  |  demo',44,66);
+    g.textAlign='right'; g.font='500 26px Inter, sans-serif'; g.fillStyle=gaps?'#ffb547':'#7cc4ff'; g.fillText(gaps?'● HAS GAPS':'● STREAMING',w-44,64);
+    g.textAlign='left';
+    if(gaps) g.fillStyle='#ffb547'; else { var gt=g.createLinearGradient(44,0,560,0); gt.addColorStop(0,'#9a7bff'); gt.addColorStop(1,'#1898ff'); g.fillStyle=gt; }
+    g.font='600 104px termina, Inter, sans-serif'; g.fillText(SOR[stage].big,40,200);
+    g.fillStyle='#c9cbe0'; g.font='400 30px Inter, sans-serif'; g.fillText(SOR[stage].sub,44,252);
+    g.textAlign='right'; g.fillStyle='#9fa1c4'; g.font='500 28px Inter, sans-serif'; g.fillText('Demo events',w-44,146);
+    g.fillStyle=gaps?'#ffb547':'#ffffff'; g.font='500 76px Inter, sans-serif'; g.fillText(fmt(inSysShown),w-44,226);
+    var cols={live:'#4fb3ff',idle:'#6d7095',offline:'#ff5a6a'};
+    var keys=['admit','hall','room','pharm','supply'], tw=(w-88-48)/5;
+    keys.forEach(function(k,i){ var x=44+i*(tw+12), y=312, st=zst(k), c=cols[st];
+      rr2(x,y,tw,220,18); g.fillStyle='rgba(255,255,255,0.05)'; g.fill(); g.lineWidth=3; g.strokeStyle=c+'aa'; g.stroke();
+      g.fillStyle=c; rr2(x,y,tw,12,6); g.fill();
+      g.textAlign='left'; g.fillStyle=st==='idle'?'#9fa1c4':'#ffffff'; g.font='600 27px Inter, sans-serif'; g.fillText(ZSHORT[k],x+16,y+72);
+      g.fillStyle=c; g.font='600 25px Inter, sans-serif'; g.fillText(st==='idle'?'–':SLABEL[st],x+16,y+122);
+      var bars=st==='live'?1:st==='offline'?.06:0;
+      g.fillStyle='rgba(255,255,255,0.08)'; rr2(x+16,y+164,tw-32,18,9); g.fill();
+      if(bars){ g.fillStyle=c; rr2(x+16,y+164,Math.max(18,(tw-32)*bars),18,9); g.fill(); } });
+    g.textAlign='right'; g.fillStyle='rgba(201,203,224,.8)'; g.font='600 20px Inter, sans-serif'; g.fillText('Integrated by Levata',w-44,h-14); g.textAlign='left';
+    sTex.needsUpdate=true;
+  }
+  drawScreen(); if(document.fonts && document.fonts.ready) document.fonts.ready.then(drawScreen);
+  var hubPulse=0;
+
+  /* ---------- packets ---------- */
+  var pktGeo=new THREE.SphereGeometry(.08,10,8), pkts=[];
+  for(var pk=0;pk<200;pk++){ var pm=new THREE.MeshBasicMaterial({color:COL.azure,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
+    var po=new THREE.Mesh(pktGeo,pm); po.visible=false; po.renderOrder=7; scene.add(po); pkts.push({o:po,m:pm,a:new V3(),live:false,t:0,sp:1,delay:0,kind:'dash'}); }
+  var handW=new V3(), shW=new V3(), axis=new V3(), dashA=new V3(), tmpV=new V3(), tmpV2=new V3(), ctrlV=new V3(), upV=new V3();
+  function spawn(from,kind,delay){ for(var i=0;i<pkts.length;i++){ var p=pkts[i]; if(!p.live){ p.live=true; p.a.copy(from); p.kind=kind; p.t=0; p.delay=delay||0;
+    p.sp=kind==='hand'?1.7:(.5+Math.random()*.25); p.m.color.copy(kind==='hand'?COL.violet:(Math.random()<.5?COL.azure:COL.peri)); return; } } }
+  function bez(a,b,t,out){ var d=a.distanceTo(b); ctrlV.addVectors(a,b).multiplyScalar(.5); ctrlV.y+=d*.35+.5; var u=1-t;
+    out.set(u*u*a.x+2*u*t*ctrlV.x+t*t*b.x, u*u*a.y+2*u*t*ctrlV.y+t*t*b.y, u*u*a.z+2*u*t*ctrlV.z+t*t*b.z); return out; }
+
+  /* ---------- read ripples ---------- */
+  var ripGeo=new THREE.RingGeometry(.86,1,48), ripples=[];
+  for(var rp=0;rp<36;rp++){ var rm=new THREE.MeshBasicMaterial({color:COL.azure,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,side:THREE.DoubleSide});
+    var ro=new THREE.Mesh(ripGeo,rm); ro.rotation.x=-Math.PI/2; ro.visible=false; ro.renderOrder=4; scene.add(ro); ripples.push({o:ro,m:rm,t:1,s:1}); }
+  function ripple(x,y,z,size,col){ for(var i=0;i<ripples.length;i++){ var r=ripples[i]; if(r.t>=1){ r.t=0; r.s=size||.9; r.o.position.set(x,Math.max(.035,y),z); r.m.color.copy(col||COL.azure); r.o.visible=true; return; } } }
+  function tickRipples(dt){ for(var i=0;i<ripples.length;i++){ var r=ripples[i]; if(r.t>=1) continue; r.t=Math.min(1,r.t+dt*1.15); var e=1-Math.pow(1-r.t,3);
+    r.o.scale.setScalar(.15+e*r.s); r.m.opacity=(1-r.t)*.75; if(r.t>=1) r.o.visible=false; } }
+  /* ---------- events ---------- */
+  var flowAge=-1;
+  function resetTourEvents(){ flowAge=-1; pkts.forEach(function(p){p.live=false;p.o.visible=false;}); ripples.forEach(function(r){r.t=1;r.o.visible=false;}); }
+  /* one simulated scan or read. brk = the scan point that can be switched off; st = the workflow it belongs to */
+  function emit(brk,st,pos,msg){
+    if(stage!==st) return false;
+    captured++;
+    if(brk && OFF[brk]){ MISSED[brk]++; return false; }
+    inSys++; spawn(pos,'dash'); ripple(pos.x,.05,pos.z,.7);
+    if(tourOn) flowAge=0;
+    pushLog(msg); return true;
+  }
+  function pid(){ return String(400+((Math.random()*60)|0)).padStart(4,'0'); }
+
+  /* ---------- labels ---------- */
+  var labelHost=$('labels'), labelEls={};
+  var ANCH={admit:new V3(17.2,2.7,-7.5),room:new V3(-2.4,2.7,-7.6),pharm:new V3(-8.5,2.75,-7.2),supply:new V3(-16.2,2.75,-7.4),hall:new V3(.6,1.9,2.5),sys:new V3()};
+  ZK.forEach(function(k){ var el=document.createElement('button'); el.type='button'; el.className='zlabel'; el.dataset.zone=k;
+    el.innerHTML='<i></i><span>'+ZNAME[k]+'</span><em></em>'; el.addEventListener('click',function(){ if(tourOn) stopTour(); showZone(k); focus(k); $('now').hidden=true; });
+    labelHost.appendChild(el); labelEls[k]=el; });
+  var HWL=[{k:'wb',a:new V3(11.3,1.75,-4.35),s:0,f:'admit'},{k:'sso',a:new V3(BADGE.x,1.7,BADGE.z),s:0,f:'station'},
+           {k:'door',a:new V3(DR.room.x,2.95,DZ),s:1,f:'door'},{k:'tag',a:new V3(-14.2,2.3,-5.0),s:1,f:'supply'},
+           {k:'tray',a:new V3(TRAY.x,1.85,TRAY.z),s:2,f:'pharm'},{k:'lbl',a:new V3(-7.0,1.6,-4.6),s:2,f:'pharm'}], hwEls={};
+  HWL.forEach(function(h){ var el=document.createElement('button'); el.type='button'; el.className='zlabel hw'; el.dataset.reader=h.k;
+    el.innerHTML='<i></i><span>'+HW[h.k].label+'</span><em>See device</em>';
+    el.addEventListener('click',function(){ if(tourOn) stopTour(); showHW(h.k); focus(h.f); });
+    labelHost.appendChild(el); hwEls[h.k]=el; });
+  function refreshLabels(){ ZK.forEach(function(k){ var st=zst(k); labelEls[k].setAttribute('data-s',st); labelEls[k].querySelector('em').textContent=SLABEL[st]; }); }
+  refreshLabels();
+  var hh=$('hh'), headW=new V3();
+
+  /* ---------- camera focus ---------- */
+  window.__hcFly=function(x,y,z,zoom){ flyTo([x,y,z],zoom,.3); };
+  var STAGECAM=[{t:[7.5,1,-3.2],z:2.0},{t:[-7.5,1,-2.8],z:1.42},{t:[-3.2,1,-4.2],z:1.95}];
+  var FOCUS={all:{t:[-1,1,-2.3],z:1.02}, admit:{t:[12.6,1,-4.4],z:2.5}, room:{t:[1.8,1,-5.2],z:2.3}, pharm:{t:[-8.6,1,-4.9],z:2.5}, supply:{t:[-17.4,1,-4.8],z:2.3}, hall:{t:[1.5,1,1.2],z:1.8},
+             roomHero:{t:[BED.x+.5,1.0,BED.z],z:3.6,p:1.08,a:.8}, station:{t:[2.9,1.1,2.1],z:3.2,p:1.05,a:.7}, door:{t:[DR.room.x-1.5,1.2,DZ+.6],z:2.3}};
+  var tween=null;
+  var _sph=new THREE.Spherical();
+  function flyTo(t,z,dur,pol,az){ _sph.setFromVector3(tmpV.subVectors(camera.position,target)); var th1=null; if(az!=null){ var dth=az-_sph.theta; dth=Math.atan2(Math.sin(dth),Math.cos(dth)); th1=_sph.theta+dth; }
+    tween={from:target.clone(),to:new V3(t[0],t[1],t[2]),z0:getZ(),z1:z*fit(),t:0,d:dur||1.5,p0:_sph.phi,p1:pol==null?null:pol,th0:_sph.theta,th1:th1}; }
+  function focus(k){
+    if(k==='stage'){ var s=STAGECAM[stage]; flyTo(s.t,s.z); }
+    else if(k==='sys'){ flyTo([-19.6,2.0,1.1], 2.3); }
+    else if(FOCUS[k]){ flyTo(FOCUS[k].t,FOCUS[k].z,FOCUS[k].p!=null?2.2:null,FOCUS[k].p,FOCUS[k].a); }
+  }
+  function ease(t){ return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2; }
+  function backOut(t){ var c1=1.4,c3=c1+1; return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2); }
+  var lv=[1,0,0], runTok=0, moveTok=-1;
+  function onStage(i,fromTour){
+    refreshLabels(); drawScreen(); runTok++;
+    if(!fromTour){ userMoved=false; focus('stage'); }
+  }
+  function cueStep(f){
+    if(f==='admit') tAdmit=.8; if(f==='station') tBadge=.8; if(f==='roomHero') tBed=.8; if(f==='pharm') tTray=.8; if(f==='supply') tStore=.6;
+    if(f==='door'){ trSeg=1; trU=.72; trHold=0; trDir=1; }
+  }
+  function setAuto(){ if(controls) controls.autoRotate=false; }
+
+  /* ---------- loop ---------- */
+  var last=performance.now(), clock=0, dashT=0;
+  var tAdmit=2, tBadge=3.5, tBed=1.5, bedStep=0, tTray=2, trayN=0, tLbl=5, tStore=1.5, tStray=6, tBin=1, tBedPump=4;
+  var STx=-18, STdir=1, STpause=0;
+  /* transporter path: equipment room door, along the corridor, into the patient room, and back */
+  var PATH=[[DR.supply.x,-3.0],[DR.supply.x,.15],[DR.room.x,.15],[DR.room.x,-2.9]], trSeg=0, trU=0, trDir=1, trHold=1, trPrevZ=-3, trPos=new V3();
+  var _p=new V3(), perfT=0, perfN=0, slowN=0, shadowLow=false, wbGlow=0, badgeGlow=0, trayGlow=0;
+  function proj(v,el){ _p.copy(v).project(camera); var x=(_p.x*.5+.5)*W, y=(-_p.y*.5+.5)*H;
+    var on=x>-80&&x<W+80&&y>-30&&y<H+30; el.style.display=on?'':'none'; if(on){ el.style.left=x+'px'; el.style.top=y+'px'; } return on; }
+  var linkP=$('link-p'), linkC=$('link-c'), stageEl=$('stage'), _h=new V3(), dashOff=0;
+  function drawLink(){
+    var sor=$('sor');
+    if(!sor || sor.offsetParent===null){ linkP.setAttribute('d',''); linkC.setAttribute('r',0); return; }
+    _h.copy(dash.position).project(camera);
+    var hx=(_h.x*.5+.5)*W, hy=(-_h.y*.5+.5)*H;
+    var sr=stageEl.getBoundingClientRect(), pr=sor.getBoundingClientRect();
+    var px=pr.left-sr.left, py=pr.top-sr.top+Math.min(64,pr.height/2);
+    if(hx>px-20){ linkP.setAttribute('d',''); linkC.setAttribute('r',0); return; }
+    var mx=(hx+px)/2;
+    linkP.setAttribute('d','M'+hx.toFixed(1)+' '+hy.toFixed(1)+' C'+mx.toFixed(1)+' '+hy.toFixed(1)+' '+mx.toFixed(1)+' '+py.toFixed(1)+' '+px.toFixed(1)+' '+py.toFixed(1));
+    linkP.setAttribute('class', anyOff()?'':'live');
+    linkC.setAttribute('cx',px.toFixed(1)); linkC.setAttribute('cy',py.toFixed(1)); linkC.setAttribute('r',4);
+    linkC.setAttribute('class', anyOff()?'':'live');
+    if(!REDUCED){ dashOff=(dashOff-1.2)%1000; linkP.style.strokeDashoffset=dashOff; }
+  }
+  function stepTransporter(dt,slow){
+    if(trHold>0){ trHold-=dt; animWalk(TR,dt,0,0); return; }
+    var a=PATH[trSeg], b=PATH[trSeg+1], L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    trU+=trDir*dt*1.05*slow/L;
+    if(trU>1){ if(trSeg<PATH.length-2){ trSeg++; trU=0; } else { trU=1; trDir=-1; trHold=2.2; } }
+    else if(trU<0){ if(trSeg>0){ trSeg--; trU=1; } else { trU=0; trDir=1; trHold=2.2; } }
+    a=PATH[trSeg]; b=PATH[trSeg+1];
+    var x=a[0]+(b[0]-a[0])*trU, z=a[1]+(b[1]-a[1])*trU, dx=(b[0]-a[0])*trDir, dz=(b[1]-a[1])*trDir, n=Math.hypot(dx,dz)||1; dx/=n; dz/=n;
+    TR.g.position.set(x,0,z); face(TR,dx,dz); animWalk(TR,dt,6.5*slow,.25);
+    movePump.g.position.set(x+dx*.62,0,z+dz*.62);
+    /* doorway reads: the pump crosses the reader line */
+    var pz=movePump.g.position.z;
+    if((trPrevZ-DZ)*(pz-DZ)<0){ var dr=Math.abs(x-DR.supply.x)<1?DR.supply:DR.room, where=dr===DR.supply?'Equipment room door':'Patient room 204 door';
+      trPos.set(dr.x,1.1,DZ); if(emit('door',1,trPos,'Pump 0417 · last seen · '+where)){ dr.pulse=1; flash(movePump.body); ripple(dr.x,.05,DZ,1.4); } }
+    trPrevZ=pz;
+  }
+  function tick(now){
+    var rawDt=(now-last)/1000; var dt=Math.min(rawDt,.05); last=now; if(!motionPaused)clock+=dt;
+    if(!QFORCE && rawDt<.25 && clock>5){ perfT+=rawDt; perfN++; if(perfT>2.5){ var avg=perfT/perfN; perfT=0; perfN=0; slowN=avg>.031?slowN+1:0;
+      if(slowN>=2){ slowN=0; if(HOOKS.degrade && HOOKS.degrade()){ } else if(curPR>1){ curPR=Math.max(1,curPR-.25); renderer.setPixelRatio(curPR); onResize(); }
+        else if(!shadowLow){ shadowLow=true; sun.shadow.mapSize.set(1024,1024); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } } } }
+    dwell[stage]+=dt;
+    if(!motionPaused){
+    if(tourOn){
+      if(flowAge>=0){ flowAge+=dt; var phase=flowAge<.3?0:flowAge<.9?1:2; document.querySelectorAll('.tour-flow span').forEach(function(el,i){ el.classList.toggle('active',flowAge<=1.6&&i===phase); }); if(flowAge>1.6) flowAge=-1; }
+      if(tourAuto && performance.now()-lastInteract>2500){ tourT+=dt; $('card-prog').style.width=Math.min(100,tourT/TOUR[tourIdx].d*100)+'%'; if(tourT>TOUR[tourIdx].d) nextStep(true); }
+    } else { idleT+=dt; if(KIOSK && idleT>60){ idleT=0; if(stage!==0) setStage(0,false); startTour(true); } }
+    var k=1-Math.pow(.002,dt), slow=REDUCED?.45:1;
+    for(var s=0;s<3;s++) lv[s]+=((stage===s?1:0)-lv[s])*k;
+
+    /* zone overlays */
+    Object.keys(zoneFx).forEach(function(z){ var st=zst(z), f=zoneFx[z]; f.o+=(TINT[st]-f.o)*k; f.b+=(BORD[st]-f.b)*k; f.om.opacity=f.o; f.om.color.copy(COL.red);
+      f.bm.opacity=f.b*(.7+.3*Math.sin(clock*2)); f.bm.color.copy(st==='offline'?COL.red:COL.azure); });
+
+    /* PEOPLE: admission wristband, badge tap */
+    tAdmit-=dt; if(tAdmit<=0){ tAdmit=5.2+Math.random()*1.5; if(emit(null,0,WBP,'Wristband printed · barcode issued at admission')){ flash(wbPrinter); flash(wbStrip); wbGlow=1; } }
+    wbStrip.position.z=-3.98+.06*Math.max(0,wbGlow); wbGlow=Math.max(0,wbGlow-dt*.6);
+    tBadge-=dt; if(tBadge<=0){ tBadge=5.8+Math.random()*2; if(emit('sso',0,BADGE,'Badge tap · clinician signed on')) badgeGlow=1; }
+    badgeGlow=Math.max(0,badgeGlow-dt*1.2); badgePadM.opacity=lv[0]*(OFF.sso?0:.18+.1*Math.sin(clock*3)+badgeGlow*.6);
+    SN.armR.g.rotation.x=-.9-badgeGlow*.5+Math.sin(clock*1.7)*.05; SN.head.rotation.y=Math.sin(clock*.5)*.3;
+
+    /* PEOPLE and PILLS: the bedside scan */
+    var bedOn=(stage===0&&!OFF.wrist)||(stage===2&&!OFF.bcma);
+    tBed-=dt; if(tBed<=0){
+      if(stage===0){ tBed=4.2; if(emit('wrist',0,WRIST,'Wristband scan · patient confirmed against the record')) wbMat.emissiveIntensity=2.2; }
+      else if(stage===2){ if(bedStep===0){ bedStep=1; tBed=1.3; if(!OFF.bcma){ wbMat.emissiveIntensity=2.2; ripple(WRIST.x,.05,WRIST.z,.5); } }
+        else { bedStep=0; tBed=3.6; medBox.getWorldPosition(tmpV); if(emit('bcma',2,tmpV.clone(),'Medication scan · matches the active order')) flash(medBox); } }
+      else tBed=1; }
+    wbMat.emissiveIntensity=Math.max(0,wbMat.emissiveIntensity-dt*2.2);
+    var aim=(stage===2&&bedStep===0&&tBed<1.3)?-.95:-1.25; NU.armR.g.rotation.x+=((aim+Math.sin(clock*1.3)*.04)-NU.armR.g.rotation.x)*Math.min(1,dt*5);
+    NU.armL.g.rotation.x+=(((stage===2)?-1.05:-.3)-NU.armL.g.rotation.x)*Math.min(1,dt*4); medBox.visible=stage===2;
+    NUcone.a.visible=NUcone.b.visible=bedOn; NUcone.a.material.opacity=.3+.08*Math.sin(clock*9); waves(NUcone,dt*slow,bedOn);
+    NU.head.rotation.y=Math.sin(clock*.4)*.15;
+
+    /* PUMPS: storage read, doorway reads, bedside pump, the pump left in the corridor */
+    stepTransporter(dt,slow);
+    tStore-=dt; if(tStore<=0){ tStore=2.6+Math.random(); var pp=parked[(Math.random()*parked.length)|0]; pp.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('store',1,tmpV.clone(),'Pump '+pid()+' · available · Equipment room')){ flash(pp.body); } }
+    tBedPump-=dt; if(tBedPump<=0){ tBedPump=7; bedPump.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('door',1,tmpV.clone(),'Pump 0412 · in use · Patient room 204')) flash(bedPump.body); }
+    tStray-=dt; if(tStray<=0){ tStray=9; strayPump.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('door',1,tmpV.clone(),'Pump 0388 · last seen · East corridor')) flash(strayPump.body); }
+    var tagI=.2+lv[1]*(.9+.5*Math.sin(clock*4));
+    parked.forEach(function(p){ p.tag.material.emissiveIntensity=tagI; }); [movePump,bedPump,strayPump].forEach(function(p){ p.tag.material.emissiveIntensity=tagI; });
+    ['supply','room'].forEach(function(d){ var r=DR[d]; r.pulse=Math.max(0,r.pulse-dt*1.6); r.fm.opacity=OFF.door?0:lv[1]*(.05+.03*Math.sin(clock*4)+r.pulse*.3); });
+    haloMat.opacity=lv[1]*(.3+.14*Math.sin(clock*2.4)); domeMat.opacity=lv[1]*(.028+.012*Math.sin(clock*2.2));
+    /* supply tech sweeps the bins */
+    if(STpause>0){ STpause-=dt; animWalk(ST,dt,0,0); } else { STx+=STdir*dt*.45*slow; if(STx>-15.2){STx=-15.2;STdir=-1;STpause=1.2;} if(STx<-20.8){STx=-20.8;STdir=1;STpause=1.2;} animWalk(ST,dt,7*slow,.22); }
+    ST.g.position.set(STx,0,-6.45); ST.armR.g.rotation.x=-1.4+Math.sin(clock*1.2*slow)*.35;
+    var stOn=stage===1; STcone.a.visible=STcone.b.visible=stOn; STcone.a.material.opacity=.26+.06*Math.sin(clock*9); waves(STcone,dt*slow,stOn);
+    tBin-=dt; if(stOn && tBin<=0){ tBin=.35; var best=-1, bd=9; for(var bi=0;bi<binList.length;bi++){ var d2=Math.abs(binList[bi].x-STx)+Math.random()*.6; if(d2<bd){ bd=d2; best=bi; } }
+      if(best>=0 && bd<.7){ flashInst(bins,best); if(Math.random()<.25){ var b0=binList[best]; tmpV.set(b0.x,b0.y,b0.z); emit(null,1,tmpV.clone(),'Supply bin scanned · count updated'); } } }
+
+    /* PILLS: pharmacy tray read and label print */
+    tTray-=dt; if(tTray<=0){ tTray=4.6+Math.random(); trayN++; if(emit('tray',2,TRAY,trayN%3===0?'Tray read · 1 item flagged for restock':'Tray read · kit complete')){ trayItems.forEach(flash); trayGlow=1;
+        for(var mi2=0;mi2<5;mi2++) flashInst(meds,(Math.random()*medList.length)|0); } }
+    trayGlow=Math.max(0,trayGlow-dt*1.1); trayFieldM.opacity=OFF.tray?0:lv[2]*(.07+.04*Math.sin(clock*4)+trayGlow*.3);
+    tLbl-=dt; if(tLbl<=0){ tLbl=7+Math.random()*2; lblPrinter.getWorldPosition(tmpV); if(emit(null,2,tmpV.clone(),'Medication label printed')) flash(lblPrinter); }
+    PH.armR.g.rotation.x=-.8+Math.sin(clock*1.6)*.12-trayGlow*.3; PH.head.rotation.y=Math.sin(clock*.45)*.25;
+    CL.armR.g.rotation.x=-.7+Math.sin(clock*2.1)*.08; VI.head.rotation.y=Math.sin(clock*.5)*.3; VI.body.position.y=Math.sin(clock*1.2)*.006;
+
+    /* flashes */
+    decayInst(bins,dt); decayInst(meds,dt);
+    for(var fi=0;fi<flashers.length;fi++){ var fm=flashers[fi]; if(fm.userData.f>0||fm.userData.lit){ fm.userData.f=Math.max(0,fm.userData.f-dt*1.2); fm.material.emissive.copy(COL.azure).multiplyScalar(fm.userData.f*.9); fm.userData.lit=fm.userData.f>0; } }
+    tickRipples(dt);
+
+    /* monitor */
+    hubPulse=Math.max(0,hubPulse-dt*2.5);
+    monGlowMat.opacity=Math.min(.9,.16+.08*Math.sin(clock*3)+hubPulse*.6); monGlowMat.color.copy(anyOff()?COL.amber:COL.azure);
+    dashA.copy(dash.position);
+    inSysShown+=(inSys-inSysShown)*Math.min(1,dt*3); if(Math.abs(inSys-inSysShown)<.5) inSysShown=inSys;
+    dashT-=dt; if(dashT<=0){ dashT=.2; tickSOR(); drawScreen(); refreshLabels(); }
+
+    /* packets */
+    var pscale=Math.max(1,1.15/getZ());
+    for(var pi2=0;pi2<pkts.length;pi2++){ var p=pkts[pi2]; if(!p.live) continue;
+      if(p.delay>0){ p.delay-=dt; p.o.visible=false; continue; }
+      p.t+=dt*p.sp; if(p.t>=1){ p.live=false; p.o.visible=false; hubPulse=1; continue; }
+      bez(p.a, dashA, p.t, p.o.position); p.o.visible=true; p.o.scale.setScalar(pscale*(1.25-.3*p.t)); p.m.opacity=Math.min(1,(1-p.t)*2.5); }
+    }
+    /* camera */
+    if(tween){ tween.t+=REDUCED?1:dt/tween.d; var e=ease(Math.min(1,tween.t)); tmpV.lerpVectors(tween.from,tween.to,e); tmpV2.subVectors(tmpV,target);
+      camera.position.add(tmpV2); target.copy(tmpV); setZ(tween.z0+(tween.z1-tween.z0)*e); if(tween.p1!=null){ _sph.setFromVector3(tmpV2.subVectors(camera.position,target)); _sph.phi=tween.p0+(tween.p1-tween.p0)*e; if(tween.th1!=null) _sph.theta=tween.th0+(tween.th1-tween.th0)*e; camera.position.copy(target).add(tmpV2.setFromSpherical(_sph)); } if(tween.t>=1) tween=null; }
+    if(controls) controls.update(); else camera.lookAt(target);
+
+    if(HOOKS.render) HOOKS.render(); else renderer.render(scene,camera);
+
+    /* overlays */
+    ANCH.sys.copy(dash.position); ANCH.sys.y+=1.55; ANCH.sys.x+=.3;
+    var far=getZ()<.7*fit();
+    ZK.forEach(function(z){ if(far && z!=='sys'){ labelEls[z].style.display='none'; } else proj(ANCH[z],labelEls[z]); });
+    HWL.forEach(function(h){ var el=hwEls[h.k]; if(stage!==h.s || getZ()<1.05*fit()){ el.style.display='none'; } else proj(h.a,el); });
+    drawLink();
+    NU.head.getWorldPosition(headW); headW.y+=.3;
+    if(stage!==1 && getZ()>=1.05*fit()){ hh.hidden=false; hh.setAttribute('data-s','sync'); if(!hh._t){ hh.innerHTML='Clinical handheld<u>See devices</u>'; hh._t=1; } proj(headW,hh); } else hh.hidden=true;
+
+    $('hud-cap').textContent=fmt(captured); $('hud-sys').textContent=fmt(inSysShown);
+    requestAnimationFrame(tick);
+  }
+
+  var userMoved=false;
+  if(controls) controls.addEventListener('start', function(){ userMoved=true; tween=null; moveTok=runTok; });
+  function onResize(){ W=Math.max(1,host.clientWidth); H=Math.max(1,host.clientHeight); renderer.setSize(W,H); if(HOOKS.resize) HOOKS.resize(W,H);
+    camera.aspect=W/H;
+    if(!userMoved && !tween) setZ(STAGECAM[stage].z*fit());
+    camera.updateProjectionMatrix(); }
+  setTimeout(onResize,60); setTimeout(onResize,600);
+  if(window.ResizeObserver) new ResizeObserver(onResize).observe(host); else window.addEventListener('resize',onResize);
+
+  if(ENV) scene.traverse(function(o){ var m=o.material; if(!m) return; (Array.isArray(m)?m:[m]).forEach(function(mm){ if(mm.isMeshStandardMaterial) mm.envMapIntensity=mm.roughness<.45?.8:.45; }); });
+  if(HOOKS.ready) HOOKS.ready({renderer:renderer,scene:scene,camera:camera,tier:TIER});
+  requestAnimationFrame(tick);
+  return {cueStep:cueStep, resetTourEvents:resetTourEvents, onStage:onStage, focus:focus, setAuto:setAuto, refresh:function(){ refreshLabels(); drawScreen(); }};
+}
+
+try{
+  if(!THREE) throw new Error('three missing');
+  W3=initWorld();
+}catch(err){
+  $('nogl').hidden=false; $('btn-tour').hidden=true; $('btn-reset').hidden=true;
+  if(window.console) console.warn(err);
+}
+})();
+
+}

@@ -1,0 +1,15 @@
+# Cloudflare Pages / Netlify headers. lp.levata.com loads app.js as a cross-origin ES module,
+# and three.js fetches the HDRI, models and decoders with CORS, so every file needs the allow header.
+/*
+  Access-Control-Allow-Origin: https://lp.levata.com
+  Vary: Origin
+  Cross-Origin-Resource-Policy: cross-origin
+  X-Content-Type-Options: nosniff
+/app.js
+  Cache-Control: public, max-age=300
+/app.css
+  Cache-Control: public, max-age=300
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/models/*
+  Cache-Control: public, max-age=86400

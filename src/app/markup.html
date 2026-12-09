@@ -1,0 +1,169 @@
+<div class="shell">
+  <header class="bar">
+    <span class="lockup"><a href="https://www.levata.com" target="_blank" rel="noopener"><img class="logo" id="logo" alt="Levata"></a></span>
+    <span class="bar-sep" aria-hidden="true"></span>
+    <span class="bar-name">People, Pumps, Pills<span>Connected care with Levata</span></span>
+    <div class="maturity-nav"><span id="maturity-label">Choose a workflow</span><div class="seg" role="group" aria-labelledby="maturity-label">
+      <button class="sbtn" id="s0" aria-pressed="true"><b>People</b></button>
+      <button class="sbtn" id="s1" aria-pressed="false"><b>Pumps</b></button>
+      <button class="sbtn" id="s2" aria-pressed="false"><b>Pills</b></button>
+    </div>
+    </div>
+    <div class="bar-act"><button class="bbtn" id="btn-motion" type="button" aria-pressed="false">Pause scene motion</button>
+      <button class="bbtn" id="btn-rail" aria-expanded="false" aria-controls="rail">Workflow details</button>
+      <button class="bbtn primary" id="btn-pb">Get the solution brief</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="stage" id="stage">
+      <div id="scene" role="img" aria-label="A hospital unit in cutaway: admissions, a patient room, pharmacy, an equipment room and the nurse station. Scan points and data flows change with each workflow. Drag to orbit, scroll or pinch to zoom."></div>
+      <svg id="link" aria-hidden="true"><path id="link-p" d=""></path><circle id="link-c" r="0"></circle></svg>
+      <div id="labels"></div>
+      <button class="hh" id="hh" type="button" hidden></button>
+
+      <div class="card" id="card" hidden>
+        <div class="card-media">
+          <img class="card-img" id="card-img" alt="" hidden onerror="this.hidden=true">
+          <video class="card-img" id="card-vid" muted loop playsinline preload="metadata" hidden></video>
+          <button class="card-snd" id="card-snd" type="button" hidden>Sound on</button>
+        </div>
+        <div class="card-body">
+          <p class="card-k" id="card-k"></p>
+          <h3 id="card-h"></h3>
+          <p id="card-p"></p>
+          <div class="card-inst" id="card-inst"><span>Installed</span><b id="card-i" style="font-weight:500"></b></div>
+          <div class="card-prod" id="card-prod" hidden></div>
+          <button class="zchap" id="card-zc" type="button" hidden></button>
+          <p class="card-src" id="card-src" hidden>Video: Zebra Technologies</p>
+          <div class="tnav" id="tnav" hidden>
+            <button class="tbtn" id="t-prev" type="button">&lsaquo; Back</button>
+            <div class="tdots" id="t-dots" aria-hidden="true"></div>
+            <button class="tbtn" id="t-auto" type="button" aria-pressed="false">Autoplay</button>
+            <button class="tbtn next" id="t-next" type="button">Next &rsaquo;</button>
+          </div>
+          <div class="card-bar" id="card-bar" hidden><i id="card-prog"></i></div>
+          <p class="thint" id="thint" hidden>Drag to look around or scroll to zoom. The tour waits for you.</p>
+        </div>
+        <button class="card-x" id="card-x" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="rightcol">
+      <div class="sor" id="sor" aria-live="off">
+        <div class="sor-h"><span id="sor-t">Clinical systems</span><span class="sor-s" id="sor-s">Streaming</span></div>
+        <div class="sor-big"><b id="sor-big">Patient ID</b><span id="sor-sub"></span></div>
+        <div class="sor-n"><span>Simulated events received</span><b id="sor-n">0</b></div>
+        <p class="sor-w" id="sor-w"></p><p class="counter-note">These events are a simulation that illustrates the workflow. They are not patient data.</p>
+        <ul class="sor-rows" id="sor-rows"></ul>
+      </div>
+      <div class="brk" id="brk">
+        <button class="brk-h" id="brk-h" type="button" aria-expanded="false">Switch a scan point off <span class="brk-car" id="brk-car">Show &#9662;</span></button>
+        <p class="brk-s" id="brk-s">See what the record loses when one scan point is missing.</p>
+        <div class="brk-b" id="brk-b"></div>
+        <p class="brk-note" id="brk-note" hidden></p>
+      </div>
+      </div>
+
+      <div class="lower">
+        <div class="now" id="now"><b id="now-k">What you are seeing</b><span id="now-t"></span></div>
+        <div class="legend" aria-label="Legend">
+          <span><i style="background:var(--azure)"></i>Live</span>
+          <span><i style="background:var(--muted)"></i>Not in this view</span>
+          <span><i style="background:var(--blind)"></i>Offline</span>
+          <span><i style="background:#8fd0ff;width:6px;height:6px"></i>Moving dot = one scan or read</span>
+        </div>
+        <div class="hud" aria-live="off">
+          <span class="chip">Workflow<b id="hud-stage">People</b></span>
+          <span class="chip">Simulated scans and reads<b id="hud-cap">0</b></span>
+          <span class="chip warn" id="chip-sys">Events received<b id="hud-sys">0</b></span>
+        </div>
+      </div>
+      <div class="ctrls">
+        <button class="cbtn primary" id="btn-tour" aria-pressed="false">Take the guided tour</button>
+        <button class="cbtn" id="btn-reset">Reset view</button>
+        <button class="cbtn" id="btn-fs" hidden>Full screen</button>
+      </div>
+      <div class="sbanner" id="sbanner" aria-live="polite"></div>
+
+      <div class="ovl" id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="intro-h">
+        <div class="ovl-card" style="position:relative">
+          <p class="ovl-k">Levata &middot; Healthcare</p>
+          <h2 id="intro-h">Can you see your people, pumps <em>and pills?</em></h2>
+          <p class="ovl-p">Walk through a hospital unit and follow three workflows: confirming the patient, finding the equipment and verifying the medication. About two minutes.</p>
+          <div class="ovl-acts">
+            <button class="obtn primary" id="i-tour" type="button">Take the guided tour <small>9 steps</small></button>
+            <button class="obtn" id="i-explore" type="button">Explore on my own <small>Drag, zoom, click</small></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="nogl" id="nogl" hidden>The 3D hospital needs WebGL, which this browser has turned off. Every workflow is still in the panel.</div>
+    </section>
+
+    <aside class="rail" id="rail">
+      <div class="rail-top"><b id="rail-k">Workflow details</b><button class="bbtn" id="rail-x" type="button">Close</button></div>
+      <div style="height:16px" class="rail-pad"></div>
+
+      <p class="eyebrow" id="c-eyebrow"></p>
+      <h1 id="c-title"></h1>
+      <p class="lede" id="c-lede"></p>
+      <ul class="installed" id="c-inst"></ul>
+
+      <h2 id="c-blockhead"></h2>
+      <ul class="blockers" id="c-blockers"></ul>
+
+      <h2>What Levata delivers</h2>
+      <ul class="delivers" id="c-delivers"></ul>
+      <div class="stats" id="c-stats"></div>
+
+      <h2 id="c-gearh">Devices in this workflow</h2>
+      <div class="gear" id="c-gear"></div>
+
+      <div class="gate" id="gate">
+        <div class="gate-top">
+          <p class="gate-k">Levata Healthcare Solution Brief</p>
+          <p class="gate-h" id="g-h"></p>
+          <p id="g-p"></p>
+          <button class="cta" id="g-cta">Get the solution brief</button>
+          <button class="cta2" id="g-meet">Talk to a healthcare specialist</button>
+        </div>
+        <div class="gate-body" id="g-body" hidden>
+          <p style="margin:0;font-size:13px;color:var(--body)" id="g-inside"></p>
+          <form class="gf" id="g-form" novalidate>
+            <div class="row">
+              <input id="g-first" type="text" placeholder="First name" aria-label="First name" autocomplete="given-name" required>
+              <input id="g-company" type="text" placeholder="Organization" aria-label="Organization" autocomplete="organization" required>
+            </div>
+            <input id="g-email" type="email" placeholder="Work email" aria-label="Work email" autocomplete="email" required>
+            <p class="gf-err" id="g-err" hidden></p>
+            <button type="submit" id="g-submit">Send it</button>
+            <p class="gf-legal" id="g-legal"></p>
+          </form>
+        </div>
+        <div class="gate-body" id="g-done" hidden>
+          <p style="margin:0;font-size:14px;color:#fff;font-weight:600" id="g-thx">Thanks.</p>
+          <div class="done-acts" id="g-acts"></div>
+          <div id="g-summary" hidden>
+          <p style="margin:14px 0 10px;font-size:13px;color:var(--body)">What this form hands sales, <b style="color:#fff">beyond an email address</b>:</p>
+          <ul class="capture">
+            <li><span>Asked for</span><b id="k-ask">&mdash;</b></li>
+            <li><span>Workflow on screen</span><b id="k-stage">&mdash;</b></li>
+            <li><span>Workflows viewed</span><b id="k-max">&mdash;</b></li>
+            <li><span>Zones opened</span><b id="k-zones">&mdash;</b></li>
+            <li><span>Time in People / Pumps / Pills</span><b id="k-dwell">&mdash;</b></li>
+            <li><span>Watched the guided tour</span><b id="k-tour">&mdash;</b></li>
+            <li><span>Switched a scan point off</span><b id="k-brk">&mdash;</b></li>
+          </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="log">
+        <div class="log-h"><span>Simulated event log</span><span id="log-src"></span></div>
+        <div class="log-rows" id="log-rows"></div>
+      </div>
+
+      <p class="src">Statistics are as published in Levata healthcare articles, citing the U.S. Bureau of Labor Statistics, the National Institutes of Health, Medical Buyer and 24x7 Magazine. Scans, reads and counts in the scene are a simulation that illustrates the workflow, not patient or customer data. Product names are trademarks of their owners.</p>
+    </aside>
+  </div>
+</div>

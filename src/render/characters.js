@@ -1,0 +1,162 @@
+/* Real characters (Adobe Mixamo, converted with FBX2glTF and compressed with gltf-transform).
+   Each procedural person is a Group named "person:<id>". A roster entry swaps its body for a rigged character
+   and re-dresses it for the hospital: garment meshes are repainted as scrubs or a white coat, and retail or
+   warehouse gear (hard hat, vest) is hidden. Devices, read beams and all story logic stay with the original person. */
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+
+const TEAL = 0x2f9c9e, NAVY = 0x3a4a8c, GREY = 0x7b8494, WHITE = 0xf2f3f5, SLATE = 0x39486b, CLOG = 0xe9e9ec;
+const scrubs = (c) => [[/Shirt|Hoody|Suit/i, c], [/Pants/i, c], [/Sneakers|Boots|Shoes|Heels/i, CLOG]];
+/* model files in public/models/people. move = clip while walking; stills = clips rotated through while stopped.
+   paint = [mesh name pattern, color]; hide = mesh name pattern. */
+const GOWN = 0x9cc6cf, COAT = 0xffffff;
+const ROSTER = [
+  { person: 'nurse-bedside', model: 'associate', stills: ['scan'], handheld: true, holdL: 'slot:med', paint: scrubs(TEAL) },
+  { person: 'doctor',        model: 'shopper2',  stills: ['talk'], steth: true, paint: [[/Shirt/i, COAT], [/Pants/i, SLATE], [/Heels/i, 0x2a2d36]] },
+  { person: 'nurse-station', model: 'shopper2',  stills: ['idle2', 'talk'], paint: scrubs(TEAL) },
+  { person: 'pharmacist',    model: 'cartdance', stills: ['talk'], paint: [[/Suit/i, COAT], [/Shirt/i, 0x9fc3e8], [/Pants/i, SLATE]], hide: /Belt/i },
+  { person: 'supply-tech',   model: 'ch17',      move: 'walk', stills: ['scan', 'look'], handheld: true, paint: scrubs(NAVY), hide: /Helmet|Vest/i },
+  { person: 'transporter',   model: 'hardhat',   move: 'push', stills: ['idle2'], paint: scrubs(GREY), hide: /Helmet|Vest/i },
+  { person: 'clerk',         model: 'associate', stills: ['idle2'], paint: [[/Shirt/i, 0x4a5a86], [/Pants/i, 0x23262e]] },
+  { person: 'visitor',       model: 'shopper1',  stills: ['talk'] },
+  { person: 'patient-wait',  model: 'shopper2',  stills: ['sit'], seat: true }
+];
+/* the patient in the bed: same character who checks in at admissions, now in a gown, lying down */
+const BEDPATIENT = { model: 'shopper1', paint: [[/Hoody|Pants/i, GOWN]], hide: /Sneakers/i };
+const ANIMS = { walk: 'anim-walk.glb', idle: 'anim-idle.glb', scan: 'anim-scan.glb', idle2: 'anim-idle2.glb',
+  look: 'anim-look.glb', talk: 'anim-talk.glb', push: 'anim-push.glb', sit: 'anim-sit.glb' };
+/* typical forward speed (m/s) each walk clip was authored at, used to match leg speed to travel so feet do not slide */
+const PACE = { walk: 1.25, push: .8 };
+
+export async function applyCharacters(THREE, scene, opts = {}) {
+  const base = (opts.assetBase || './') + 'models/people/';
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  const clips = {};
+  await Promise.all(Object.entries(ANIMS).map(async ([k, f]) => {
+    try { const g = await loader.loadAsync(base + f); clips[k] = g.animations[0]; } catch (e) { /* missing clip */ } }));
+  if (!clips.walk && !clips.idle) return () => {};
+  const models = {};
+  const getModel = (n) => (models[n] = models[n] || loader.loadAsync(base + n + '.glb'));
+  const live = [];
+  const people = {}; scene.traverse((o) => { if (o.name && o.name.startsWith('person:')) people[o.name.slice(7)] = o; });
+  const lin = (c) => { const k = new THREE.Color(c); if (!THREE.ColorManagement.enabled) k.convertSRGBToLinear(); return k.multiplyScalar(.62); };  /* the scene is lit high-key; cloth needs headroom */
+  const cloth = {};
+  const fabric = (c) => (cloth[c] = cloth[c] || new THREE.MeshStandardMaterial({ color: lin(c), roughness: .82, metalness: 0 }));
+
+  function dress(ch, r) { ch.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+    if (r.hide && r.hide.test(o.name)) { o.visible = false; return; }
+    const p = (r.paint || []).find((x) => x[0].test(o.name));
+    if (p) { o.material = fabric(p[1]); return; }
+    if (o.material) { o.material = o.material.clone(); const m = o.material; m.transparent = false; m.alphaTest = /hair/i.test(m.name || '') ? .5 : 0; m.depthWrite = true; m.envMapIntensity = .6; } }); }
+  function retarget(ch, src) { let prefix = null; ch.traverse((o) => { const m = !prefix && o.isBone && /^(mixamorig\d*)Hips$/.exec(o.name); if (m) prefix = m[1]; });
+    const c = src.clone(); c.tracks = c.tracks.filter((tr) => !/Hips\.position$/.test(tr.name));
+    if (prefix) c.tracks.forEach((tr) => { tr.name = tr.name.replace(/^mixamorig\d*/, prefix); }); return c; }
+  const findBone = (ch, re) => { let b = null; ch.traverse((o) => { if (!b && o.isBone && re.test(o.name)) b = o; }); return b; };
+  const extras = [], commit = [];
+  await Promise.all([...new Set(ROSTER.map((r) => r.model).concat(BEDPATIENT.model))].map((n) => getModel(n).catch(() => null)));
+
+  /* bed patient */
+  let bedG = null, wb = null; scene.traverse((o) => { if (o.name === 'slot:wristband') { wb = o; bedG = o.parent; } });
+  if (bedG && clips.idle) { try {
+    const g = await getModel(BEDPATIENT.model), ch = cloneSkinned(g.scene); dress(ch, BEDPATIENT);
+    ch.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(ch), s = 1.7 / ((bx.max.y - bx.min.y) || 1);
+    const holder = new THREE.Group(); holder.rotation.x = -Math.PI / 2; holder.position.set(0, .8, .86); ch.scale.setScalar(s); holder.add(ch); bedG.add(holder);
+    holder.visible = false; commit.push(() => { holder.visible = true; bedG.traverse((o) => { if (o.name === 'proc:patient') o.visible = false; }); });
+    const mixer = new THREE.AnimationMixer(ch); const a = mixer.clipAction(retarget(ch, clips.idle)); a.timeScale = .5; a.play();
+    const hips = findBone(ch, /Hips$/); if (hips) { hips.position.x = 0; hips.position.z = 0; }
+    const hand = findBone(ch, /LeftForeArm$/), hand2 = findBone(ch, /LeftHand$/), p1 = new THREE.Vector3(), p2 = new THREE.Vector3();
+    extras.push((dt) => { mixer.update(dt); if (!hand || !hand2 || !wb) return; ch.updateMatrixWorld(true);
+      hand.getWorldPosition(p1); hand2.getWorldPosition(p2); p1.lerp(p2, .82); bedG.worldToLocal(p1); wb.position.copy(p1); });
+  } catch (e) { console.warn('[s2s] bed patient', e); } }
+
+  for (const r of ROSTER) {
+    const grp = people[r.person], P = grp && grp.userData.person; if (!P) continue;
+    let gltf; try { gltf = await getModel(r.model); } catch (e) { continue; }
+    const ch = cloneSkinned(gltf.scene);
+    dress(ch, r);
+    /* retarget clips: Mixamo names bones mixamorig, mixamorig1, mixamorig12 ... per download */
+    let prefix = null; ch.traverse((o) => { const m = !prefix && o.isBone && /^(mixamorig\d*)Hips$/.exec(o.name); if (m) prefix = m[1]; });
+    const rig = {};
+    const make = (src) => { const c = src.clone();
+      c.tracks.forEach((tr) => { if (/Hips\.position$/.test(tr.name)) { tr.values = tr.values.slice(); const x0 = tr.values[0], z0 = tr.values[2];
+        for (let i = 0; i < tr.values.length; i += 3) { tr.values[i] = x0; tr.values[i + 2] = z0; } } });
+      if (prefix) c.tracks.forEach((tr) => { tr.name = tr.name.replace(/^mixamorig\d*/, prefix); }); return c; };
+    for (const k in clips) rig[k] = make(clips[k]);
+    if (r.seat && !clips.sit) continue;
+    /* normalize to a 1.72 m person standing on the floor */
+    ch.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(ch), h = box.max.y - box.min.y || 1, s = 1.72 / h;
+    ch.scale.setScalar(s); ch.position.y = -box.min.y * s;
+    /* hide the procedural body; keep anything in a named slot (handheld, medication) and its read beam */
+    const keep = new Set(); grp.traverse((o) => { if (o.name && o.name.startsWith('slot:')) o.traverse((c) => keep.add(c)); });
+    ch.visible = false; commit.push(() => { ch.visible = true; P.body.traverse((o) => { if (o.isMesh && o.material && o.material.isMeshStandardMaterial && !keep.has(o)) o.visible = false; }); });
+    const bone = (re) => { let b = null; ch.traverse((o) => { if (!b && o.isBone && re.test(o.name)) b = o; }); return b; };
+    const handR = bone(/RightHand$/), handL = bone(/LeftHand$/);
+    let handBone = null, heldL = null;
+    if (r.handheld && P.armR && handR) {
+      handBone = handR;
+      P.armR.hand.position.y = -.05;   /* the arm pivot moves into the hand; device and beam start right there */
+      P.armR.g.children.forEach((c) => { if (c.isMesh && c.material && c.material.isMeshBasicMaterial) c.position.y += .57; });
+    }
+    if (r.holdL && handL) { grp.traverse((o) => { if (o.name === r.holdL) heldL = o; }); if (heldL) P.body.add(heldL); }
+    grp.add(ch);
+    if (r.seat && P.seat) commit.push(() => { grp.position.set(P.seat[0], 0, P.seat[1]); grp.rotation.y = P.seat[2] || 0; ch.position.y += P.seat[3] || 0; });
+    let steth = null, neck = null;
+    if (r.steth) { neck = findBone(ch, /Neck$/); steth = new THREE.Group();
+      const dark = new THREE.MeshStandardMaterial({ color: lin(0x1c2233), roughness: .5 }), metal = new THREE.MeshStandardMaterial({ color: lin(0xc9ced8), roughness: .3, metalness: .8 });
+      const loop = new THREE.Mesh(new THREE.TorusGeometry(.085, .011, 8, 24), dark); loop.rotation.x = 1.15; loop.position.set(0, -.045, .035); steth.add(loop);
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(.009, .009, .2, 8), dark); tube.position.set(.05, -.2, .125); steth.add(tube);
+      const bell = new THREE.Mesh(new THREE.CylinderGeometry(.024, .024, .014, 16), metal); bell.rotation.x = Math.PI / 2; bell.position.set(.05, -.31, .132); steth.add(bell);
+      steth.visible = false; commit.push(() => { steth.visible = true; }); grp.add(steth); }
+    const mixer = new THREE.AnimationMixer(ch), act = {};
+    for (const k in rig) act[k] = mixer.clipAction(rig[k]);
+    const stills = (r.stills || []).filter((k) => act[k]).map((k) => [act[k]]);
+    if (!stills.length) stills.push([act.idle2 || act.idle || act.walk]);
+    const poseStill = stills[Math.floor(Math.random() * stills.length)];
+    const poseMove = [act[r.move] || act.walk || poseStill[0]];
+    poseStill[0].time = Math.random() * poseStill[0].getClip().duration;
+    poseStill.forEach((a) => a.play());
+    P.real = true;
+    live.push({ r, P, grp, ch, mixer, steth, neck, stills, poseStill, poseMove, cur: poseStill, handBone, handL, heldL, stillT: 0,
+      last: new THREE.Vector3().setFromMatrixPosition(grp.matrixWorld), vel: new THREE.Vector3(), yaw: 0, moving: false, hold: 0, t: Math.random() * 10 });
+  }
+
+  const wp = new THREE.Vector3(), hp = new THREE.Vector3(), aim = new THREE.Vector3(), fwd = new THREE.Vector3(), q = new THREE.Quaternion(), down = new THREE.Vector3(0, -1, 0);
+  function setPose(L, list) { if (list === L.cur) return;
+    L.cur.forEach((a) => { if (!list.includes(a)) a.fadeOut(.35); });
+    list.forEach((a) => { if (!L.cur.includes(a)) a.reset().setEffectiveWeight(1).fadeIn(.35).play(); });
+    L.cur = list; }
+
+  commit.forEach((f) => f());
+  return function tick(dt) {
+    for (const f of extras) f(dt);
+    for (const L of live) {
+      L.t += dt;
+      wp.setFromMatrixPosition(L.grp.matrixWorld);
+      L.vel.set(wp.x - L.last.x, 0, wp.z - L.last.z).divideScalar(Math.max(dt, 1e-3)); L.last.copy(wp);
+      const sp = L.vel.length(), moving = sp > .15;
+      if (moving !== L.moving) { L.hold += dt; if (L.hold > .15) { L.moving = moving; L.hold = 0; L.stillT = 0; setPose(L, moving ? L.poseMove : L.poseStill); } } else L.hold = 0;
+      /* while stopped, rotate through the still poses so nobody loops one motion forever */
+      if (!L.moving && L.stills.length > 1) { L.stillT += dt; const cur = L.cur[0], len = Math.max(4, cur.getClip().duration);
+        if (L.stillT > len) { L.stillT = 0; const o2 = L.stills.filter((s) => s !== L.cur); L.poseStill = o2[Math.floor(Math.random() * o2.length)]; setPose(L, L.poseStill); } }
+      /* face the direction of travel while walking; face the group's forward (shelf, bed, counter) while still */
+      let want = 0; if (L.moving) want = Math.atan2(L.vel.x, L.vel.z) - L.grp.rotation.y;
+      let d = want - L.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); L.yaw += d * Math.min(1, dt * 6); L.ch.rotation.y = L.yaw;
+      if (L.moving) { const pace = PACE[L.r.move] || 1.2; L.poseMove.forEach((a) => { a.timeScale = Math.max(.45, Math.min(1.3, sp / pace)); }); }
+      L.mixer.update(dt);
+      if (L.steth && L.neck) { L.ch.updateMatrixWorld(true); L.neck.getWorldPosition(hp); L.grp.worldToLocal(hp); L.steth.position.copy(hp); L.steth.rotation.y = L.yaw; }
+      if (L.heldL) { L.ch.updateMatrixWorld(true); L.handL.getWorldPosition(hp); L.P.body.worldToLocal(hp); L.heldL.position.copy(hp); L.heldL.position.y += .03; }
+      if (L.handBone) {
+        /* put the device in the right hand and aim its beam ahead and slightly down, with a small sweep */
+        L.ch.updateMatrixWorld(true); L.handBone.getWorldPosition(hp);
+        fwd.set(0, 0, 1).applyQuaternion(L.grp.getWorldQuaternion(q));
+        aim.copy(fwd); aim.y += -.45 + Math.sin(L.t * 1.3) * .1; aim.normalize();
+        const arm = L.P.armR, body = L.P.body;
+        body.worldToLocal(hp); arm.g.position.copy(hp);
+        body.getWorldQuaternion(q).invert(); aim.applyQuaternion(q);
+        arm.g.quaternion.setFromUnitVectors(down, aim);
+      }
+    }
+  };
+}

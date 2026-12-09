@@ -1,0 +1,42 @@
+# People, Pumps, Pills (Levata healthcare 3D experience)
+
+Version 0.1, first build, 2026-12-09. Forked from the Stuck to Scaled engine (branch clarify-experience, Dec 8).
+
+An explorable hospital unit that follows three workflows: People (patient ID and sign-on), Pumps (equipment
+tracking with RFID) and Pills (medication verification). Vendor-neutral: Zebra and Honeywell devices from the
+live healthcare landing page, generic RFID hardware.
+
+## Edit the story
+All copy lives in `build/partA.js` (SETTINGS, CONTENT, ZCOPY, TOUR, HW, PROD, BRK). The scene is in `build/partC.js`.
+`python3 build/assemble.py` stitches them with shared engine code from `build/ref/legacy.js` into `src/app/hospital.js`.
+Then `npm install` once and `npm run build`. Output is `dist/` (app.js, app.css, assets).
+
+## Before launch
+- Eloqua form: create a form with the field names in SETTINGS.eloqua.fields, then set `eloqua.formName`.
+- Set `bookingUrl`, then `showPlaceholders: false`.
+- Host `dist/` on a static host with CORS and paste `eloqua/eloqua-shell.html` into the Eloqua page (see docs/).
+- Deep links: #people #pumps #pills #tour #brief #talk. UTM parameters on the link are passed to the form.
+- Confirm statistics, product naming and RFID hardware with Jenn Gene and the partners.
+
+docs/ still describes the retail build's hosting and Eloqua approach, which this build shares.
+
+
+## Hosting (Cloudflare Pages, same setup as Stuck to Scaled)
+
+1. Push this folder (source, not `dist`) to the GitHub repo.
+2. Cloudflare dashboard > Workers & Pages > Create > Pages > Connect to Git > pick the repo.
+3. Build command `npm run build`, output directory `dist`, environment variable `NODE_VERSION=20`.
+4. Every push to `main` deploys production. Every other branch gets its own preview URL (`<branch>.<project>.pages.dev`).
+
+`public/_headers` already allows `https://lp.levata.com` to load `app.js`, `app.css`, models and the HDRI cross-origin,
+so the Eloqua page (`eloqua/eloqua-shell.html`) only needs its host set to the Pages URL.
+
+`src/app/hospital.js` is generated. Edit `build/partA.js` (content, settings, UI) or `build/partC.js` (3D scene), then run
+`python3 build/assemble.py` before `npm run build`. The generated file is committed, so Cloudflare only needs `npm run build`.
+
+## Characters
+
+`src/render/characters.js` swaps each stand-in figure for a rigged Mixamo character (`public/models/people`) and re-dresses it:
+nurses in teal scrubs, a doctor in a white coat with a stethoscope, a pharmacist in a white coat, supply and transport staff in
+navy and grey scrubs, a patient in a gown in the bed, and patients in their own clothes at admissions. Only five base characters
+exist, so some faces repeat across zones. More Mixamo downloads (converted the same way) can be added to the roster.

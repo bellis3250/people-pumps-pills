@@ -1,0 +1,41 @@
+/* Model slots: every procedural stand-in that a real model can replace is a Group named "slot:<id>".
+   Drop an optimized GLB into public/models, list it in public/models/manifest.json, and it replaces the
+   stand-in at load time. Effects (RF cones, waves, fields) are kept. Missing or failed models leave the stand-in. */
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+function assetBase() {
+  const c = window.S2S_CONFIG || {};
+  if (c.assetBase) return c.assetBase.replace(/\/?$/, '/');
+  return new URL('./', import.meta.env.DEV ? location.href : import.meta.url).href;
+}
+
+export async function loadModelSlots(THREE, scene, renderer) {
+  const base = assetBase();
+  let manifest;
+  try { const r = await fetch(base + 'models/manifest.json', { cache: 'no-cache' }); if (!r.ok) return; manifest = await r.json(); }
+  catch (e) { return; }
+  const entries = Object.entries(manifest.slots || {}).filter(([, v]) => v && v.file);
+  if (!entries.length) return;
+  const loader = new GLTFLoader();
+  loader.setDRACOLoader(new DRACOLoader().setDecoderPath(base + 'decoders/draco/'));
+  loader.setKTX2Loader(new KTX2Loader().setTranscoderPath(base + 'decoders/basis/').detectSupport(renderer));
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  for (const [id, cfg] of entries) {
+    try {
+      const gltf = await loader.loadAsync(base + 'models/' + cfg.file);
+      const slots = []; scene.traverse((o) => { if (o.name === 'slot:' + id) slots.push(o); });
+      slots.forEach((slot) => {
+        slot.traverse((o) => { if (o.isMesh && o.material && o.material.isMeshStandardMaterial && !o.userData.keep) o.visible = false; });
+        const m = gltf.scene.clone(true);
+        m.scale.setScalar(cfg.scale || 1);
+        if (cfg.rotation) m.rotation.set(...cfg.rotation);
+        if (cfg.offset) m.position.set(...cfg.offset);
+        m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.envMapIntensity = cfg.envIntensity ?? .8; } });
+        slot.add(m);
+      });
+    } catch (e) { console.warn('[s2s] model slot failed:', id, e); }
+  }
+}

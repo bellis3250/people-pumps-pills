@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stuck to Scaled</title>
+<!--
+  IFRAME FALLBACK (not recommended for production, see docs/ARCHITECTURE.md).
+  Use only if Eloqua ever blocks external module scripts. Trade-offs: Eloqua tracking cookies become third-party
+  inside the frame (visitor GUID and page-view attribution weaken), and full-screen/booth behavior depends on the frame.
+-->
+<style>html,body{margin:0;height:100%;background:#000021}iframe{border:0;width:100%;height:100%;display:block}</style>
+</head>
+<body>
+<iframe id="s2s" title="Stuck to Scaled interactive store" allow="fullscreen; autoplay" allowfullscreen></iframe>
+<script>
+  /* pass UTMs, ?stage=, ?view= and #hash through so email deep links keep working */
+  document.getElementById('s2s').src = 'https://S2S_HOST/index.html' + location.search + location.hash;
+  var _elqQ = _elqQ || []; _elqQ.push(['elqSetSiteId','365128']); _elqQ.push(['elqTrackPageView']); _elqQ.push(['elqGetCustomerGUID']);
+  (function(){ var s=document.createElement('script'); s.async=true; s.src='https://img03.en25.com/i/elqCfg.min.js'; document.head.appendChild(s); })();
+</script>
+</body>
+</html>

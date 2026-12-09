@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Explore a hospital unit and follow three workflows with Levata: confirming the patient, finding the equipment and verifying the medication.">
+<title>People, Pumps, Pills | Levata Healthcare</title>
+<!--
+  PRODUCTION SHELL for https://lp.levata.com/people-pumps-pills (paste, URL to be confirmed) into the Eloqua landing page source).
+  The 3D app is NOT in this file. It loads from the external host below, so code updates never require editing Eloqua.
+  Edit only:  1) S2S_HOST   2) the S2S_CONFIG values   3) S2S_FALLBACK if the lite page URL changes.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://use.typekit.net/vxa3zyc.css">
+<link rel="icon" type="image/png" href="https://images.aidc.barcodesinc.com/EloquaImages/clients/BarcodesInc/%7Bbf4cb997-5511-4527-a4a7-2686ce14e871%7D_logos_to_gradient.png">
+<link rel="stylesheet" href="https://S2S_HOST/app.css">
+<style>html,body{margin:0;height:100%;background:#000021}</style>
+</head>
+<body>
+<div id="s2s-root"></div>
+
+<script>
+  /* ===== EDIT HERE ===== */
+  window.S2S_CONFIG = {
+    assetBase: 'https://S2S_HOST/',          /* where models, HDRI and decoders live (same host as app.js) */
+    eloqua: { formName: '' },                /* exact HTML name of the Eloqua form */
+    bookingUrl: '',                          /* healthcare specialist booking link */
+    campaign: 'hc-people-pumps-pills',       /* default utm_campaign when the link carries none */
+    showPlaceholders: true                   /* set false at launch to hide unfinished modules */
+    /* any other SETTINGS key can be overridden here, e.g. assets: { cobrandLogo: '...' } */
+  };
+  /* If the external host is unreachable, send visitors to the self-contained lite version on Eloqua. */
+  window.S2S_FALLBACK = 'https://lp.levata.com/levata-healthcare-solutions';
+  setTimeout(function(){
+    if (!document.querySelector('#s2s-root .shell') && window.S2S_FALLBACK)
+      location.replace(window.S2S_FALLBACK + location.search + location.hash);
+  }, 12000);
+</script>
+<script type="module" src="https://S2S_HOST/app.js"></script>
+<script nomodule>location.replace(window.S2S_FALLBACK + location.search + location.hash);</script>
+
+<!-- Eloqua page tracking (Levata design system snippet) -->
+<script>
+  var _elqQ = _elqQ || [];
+  _elqQ.push(['elqSetSiteId', '365128']);
+  _elqQ.push(['elqTrackPageView']);
+  _elqQ.push(['elqGetCustomerGUID']);
+  (function(){ var s=document.createElement('script'); s.async=true; s.src='https://img03.en25.com/i/elqCfg.min.js'; document.head.appendChild(s); })();
+</script>
+</body>
+</html>

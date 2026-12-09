@@ -1,0 +1,18 @@
+{
+  "name": "people-pumps-pills-3d",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Levata healthcare 'People, Pumps, Pills' interactive 3D experience",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "vite": "5.4.11"
+  }
+}
