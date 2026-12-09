@@ -1,0 +1,10 @@
+{
+  "_readme": "Each slot replaces a procedural stand-in. Set file to an optimized .glb in this folder (see docs/ASSETS.md). Units: metres. rotation is [x,y,z] radians.",
+  "slots": {
+    "forklift":        { "file": null, "scale": 1, "rotation": [0, 0, 0], "offset": [0, 0, 0] },
+    "handheld":        { "file": null, "scale": 1, "rotation": [0, 0, 0], "offset": [0, 0, 0] },
+    "dock-portal":     { "file": null, "scale": 1, "rotation": [0, 0, 0], "offset": [0, 0, 0] },
+    "overhead-reader": { "file": null, "scale": 1, "rotation": [0, 0, 0], "offset": [0, 0, 0] },
+    "encoding-bench":  { "file": null, "scale": 1, "rotation": [0, 0, 0], "offset": [0, 0, 0] }
+  }
+}
