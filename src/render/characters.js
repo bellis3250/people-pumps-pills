@@ -19,7 +19,7 @@ const ROSTER = [
   { person: 'supply-tech',   model: 'ch17',      move: 'walk', stills: ['idle2'], handheld: true, reach: [[-.2, 1.2, .4], null], paint: scrubs(NAVY), hide: /Helmet|Vest/i },
   { person: 'transporter',   model: 'hardhat',   move: 'walk', stills: ['talk'], paint: scrubs(GREY), hide: /Helmet|Vest/i },
   { person: 'clerk',         model: 'associate', stills: ['idle2'], paint: [[/Shirt/i, 0x4a5a86], [/Pants/i, 0x23262e]] },
-  { person: 'visitor',       model: 'shopper1',  stills: ['stand'], stand: true },
+  { person: 'visitor',       model: 'shopper1',  move: 'walk', stills: ['stand'], stand: true },
   { person: 'patient-wait',  model: 'shopper2',  stills: ['sit'], seat: true }
 ];
 /* the patient in the bed: same character who checks in at admissions, now in a gown, lying down */
@@ -48,7 +48,7 @@ export async function applyCharacters(THREE, scene, opts = {}) {
     if (r.hide && r.hide.test(o.name)) { o.visible = false; return; }
     const p = (r.paint || []).find((x) => x[0].test(o.name));
     if (p) { o.material = fabric(p[1]); return; }
-    if (o.material) { o.material = o.material.clone(); const m = o.material; m.transparent = false; m.alphaTest = /hair/i.test(m.name || '') ? .5 : 0; m.depthWrite = true; m.envMapIntensity = .6; } }); }
+    if (o.material) { o.material = o.material.clone(); const m = o.material; m.transparent = false; m.opacity = 1; m.alphaTest = /hair/i.test(m.name || '') ? .5 : 0; m.depthWrite = true; m.envMapIntensity = .6; } }); }
   function retarget(ch, src) { let prefix = null; ch.traverse((o) => { const m = !prefix && o.isBone && /^(mixamorig\d*)Hips$/.exec(o.name); if (m) prefix = m[1]; });
     const c = src.clone(); c.tracks = c.tracks.filter((tr) => !/Hips\.position$/.test(tr.name));
     if (prefix) c.tracks.forEach((tr) => { tr.name = tr.name.replace(/^mixamorig\d*/, prefix); }); return c; }
@@ -83,12 +83,23 @@ export async function applyCharacters(THREE, scene, opts = {}) {
         for (let i = 0; i < tr.values.length; i += 3) { tr.values[i] = x0; tr.values[i + 2] = z0; } } });
       if (prefix) c.tracks.forEach((tr) => { tr.name = tr.name.replace(/^mixamorig\d*/, prefix); }); return c; };
     for (const k in clips) rig[k] = make(clips[k]);
-    /* some downloads splay their legs under the shared idle clips. For those, keep the legs from the model's own standing pose
-       and take only the upper body from the idle clip. */
-    const own = gltf.animations && gltf.animations[0], LOWER = /(Hips|UpLeg|Leg|Foot|ToeBase|Toe_End)\./;
-    if (r.stand && own && own.duration < .05 && rig.idle) {
-      const up = rig.idle.tracks.filter((t) => !LOWER.test(t.name)), lo = own.tracks.filter((t) => LOWER.test(t.name) && !/Hips\.position$/.test(t.name)).map((t) => t.clone());
-      rig.stand = new THREE.AnimationClip('stand', rig.idle.duration, up.concat(lo)); }
+    /* Some downloads are rigged with their bones rolled differently from the rig the shared clips were authored on, so the
+       clips splay their legs and arms. Each model file carries its own T-pose: compare it with the reference model's T-pose,
+       bone by bone, and carry that constant roll through every key of every clip. */
+    const own = gltf.animations && gltf.animations[0];
+    if (r.stand && own && own.duration < .05) {
+      const refG = await getModel('associate').catch(() => null), ref = refG && refG.animations && refG.animations[0];
+      if (ref) { const key = (n) => n.replace(/^mixamorig\d*/, ''), refQ = {}, ownQ = {}, qq = new THREE.Quaternion();
+        ref.tracks.forEach((t) => { if (/\.quaternion$/.test(t.name)) refQ[key(t.name)] = new THREE.Quaternion().fromArray(t.values, 0); });
+        own.tracks.forEach((t) => { if (/\.quaternion$/.test(t.name)) ownQ[key(t.name)] = new THREE.Quaternion().fromArray(t.values, 0); });
+        for (const k in rig) { const c = rig[k].clone();
+          c.tracks.forEach((t) => { const a = refQ[key(t.name)], b = ownQ[key(t.name)]; if (!a || !b) return; const Tq = a.clone().invert().multiply(b);
+            t.values = t.values.slice(); for (let i = 0; i < t.values.length; i += 4) qq.fromArray(t.values, i).multiply(Tq).toArray(t.values, i); });
+          rig[k] = c; }
+        /* standing still: legs hold the model's own straight stance; spine, arms and head take the corrected idle */
+        const LOWER = /(Hips|UpLeg|Leg|Foot|ToeBase|Toe_End)\./;
+        if (rig.idle) rig.stand = new THREE.AnimationClip('stand', rig.idle.duration,
+          rig.idle.tracks.filter((t) => !LOWER.test(t.name)).concat(own.tracks.filter((t) => LOWER.test(t.name) && !/Hips\.position$/.test(t.name)).map((t) => t.clone()))); } }
     if (r.seat && !clips.sit) continue;
     /* normalize to a 1.72 m person standing on the floor */
     ch.updateMatrixWorld(true);
@@ -99,6 +110,7 @@ export async function applyCharacters(THREE, scene, opts = {}) {
     ch.visible = false; commit.push(() => { ch.visible = true; P.body.traverse((o) => { if (o.isMesh && o.material && o.material.isMeshStandardMaterial && !keep.has(o)) o.visible = false; }); });
     const bone = (re) => { let b = null; ch.traverse((o) => { if (!b && o.isBone && re.test(o.name)) b = o; }); return b; };
     const handR = bone(/RightHand$/), handL = bone(/LeftHand$/);
+    const arms = { R: [bone(/RightArm$/), bone(/RightForeArm$/), handR, -1], L: [bone(/LeftArm$/), bone(/LeftForeArm$/), handL, 1] }, spine = bone(/Spine$/);
     const armsIK = r.reach ? [[bone(/RightArm$/), bone(/RightForeArm$/), handR, r.reach[0], -1], [bone(/LeftArm$/), bone(/LeftForeArm$/), handL, r.reach[1], 1]].filter((a) => a[0] && a[1] && a[2] && a[3]) : null;
     let handBone = null, heldL = null;
     if (r.handheld && P.armR && handR) {
@@ -131,7 +143,7 @@ export async function applyCharacters(THREE, scene, opts = {}) {
     poseStill[0].time = Math.random() * poseStill[0].getClip().duration;
     poseStill.forEach((a) => a.play());
     P.real = true;
-    live.push({ r, P, grp, ch, mixer, steth, neck, tablet, armsIK, reachW: 0, stills, poseStill, poseMove, cur: poseStill, handBone, handL, heldL, stillT: 0,
+    live.push({ r, P, grp, ch, mixer, steth, neck, tablet, armsIK, reachW: 0, arms, spine, fadeV: 1, stills, poseStill, poseMove, cur: poseStill, handBone, handL, heldL, stillT: 0,
       last: new THREE.Vector3().setFromMatrixPosition(grp.matrixWorld), vel: new THREE.Vector3(), yaw: 0, moving: false, hold: 0, t: Math.random() * 10 });
   }
 
@@ -141,9 +153,9 @@ export async function applyCharacters(THREE, scene, opts = {}) {
   const S = new THREE.Vector3(), E = new THREE.Vector3(), H = new THREE.Vector3(), T = new THREE.Vector3(), dir = new THREE.Vector3(), pole = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
   const dq = new THREE.Quaternion(), wq = new THREE.Quaternion(), pq = new THREE.Quaternion();
   function turn(b, from, to) { dq.setFromUnitVectors(v1.copy(from).normalize(), v2.copy(to).normalize()); b.getWorldQuaternion(wq); wq.premultiply(dq); b.parent.getWorldQuaternion(pq).invert(); b.quaternion.copy(pq.multiply(wq)); b.updateMatrixWorld(true); }
-  function reach(L, w) { for (const [up, lo, hand, t, side] of L.armsIK) {
+  function reachArm(L, arm, Tw, w) { const [up, lo, hand, side] = arm;
     L.ch.updateMatrixWorld(true); up.getWorldPosition(S); lo.getWorldPosition(E); hand.getWorldPosition(H);
-    T.set(t[0], t[1], t[2]).applyAxisAngle(v1.set(0, 1, 0), L.yaw); L.grp.localToWorld(T); T.lerpVectors(H, T, w);
+    T.lerpVectors(H, Tw, w);
     const a = S.distanceTo(E), b = E.distanceTo(H), d = Math.min(a + b - .005, Math.max(Math.abs(a - b) + .005, S.distanceTo(T)));
     dir.copy(T).sub(S).normalize();
     pole.set(side * .35, -1, -.25).applyQuaternion(L.grp.getWorldQuaternion(wq)); pole.addScaledVector(dir, -pole.dot(dir)).normalize();
@@ -152,7 +164,10 @@ export async function applyCharacters(THREE, scene, opts = {}) {
     v2.copy(S).addScaledVector(dir, x).addScaledVector(pole, h);          /* where the elbow should be */
     turn(up, E.sub(S), pole.copy(v2).sub(S));
     lo.getWorldPosition(E); hand.getWorldPosition(H);
-    turn(lo, H.sub(E), pole.copy(T).sub(E)); } }
+    turn(lo, H.sub(E), pole.copy(T).sub(E)); }
+  const Tl = new THREE.Vector3(), yAxis = new THREE.Vector3(0, 1, 0), xAxis = new THREE.Vector3(1, 0, 0);
+  function reach(L, w) { for (const [up, lo, hand, t, side] of L.armsIK) {
+    Tl.set(t[0], t[1], t[2]).applyAxisAngle(yAxis, L.yaw); L.grp.localToWorld(Tl); reachArm(L, [up, lo, hand, side], Tl, w); } }
   function setPose(L, list) { if (list === L.cur) return;
     L.cur.forEach((a) => { if (!list.includes(a)) a.fadeOut(.35); });
     list.forEach((a) => { if (!L.cur.includes(a)) a.reset().setEffectiveWeight(1).fadeIn(.35).play(); });
@@ -175,6 +190,17 @@ export async function applyCharacters(THREE, scene, opts = {}) {
       let d = want - L.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); L.yaw += d * Math.min(1, dt * 6); L.ch.rotation.y = L.yaw;
       if (L.moving) { const pace = PACE[L.r.move] || 1.2; L.poseMove.forEach((a) => { a.timeScale = Math.max(.45, Math.min(1.3, sp / pace)); }); }
       L.mixer.update(dt);
+      /* scripted moments from the scene: a forward lean, a hand sent to a point in the world, a fade in or out */
+      const SP = L.P;
+      if (SP.lean && L.spine) L.spine.quaternion.multiply(dq.setFromAxisAngle(xAxis, SP.lean));
+      if (SP.reach) { for (const k of ['R', 'L']) { const t = SP.reach[k], w = SP.reach['w' + k] || 0, arm = L.arms[k]; if (t && w > .01 && arm[0] && arm[1] && arm[2]) reachArm(L, arm, t, Math.min(1, w)); } }
+      if (SP.expose && L.arms.R[1] && L.arms.R[2]) { L.ch.updateMatrixWorld(true);
+        if (!SP.handR) { SP.handR = new THREE.Vector3(); SP.wristR = new THREE.Vector3(); SP.wristDir = new THREE.Vector3(); }
+        L.arms.R[2].getWorldPosition(SP.handR); L.arms.R[1].getWorldPosition(v1); SP.wristDir.copy(SP.handR).sub(v1).normalize(); SP.wristR.lerpVectors(v1, SP.handR, .86); }
+      if (SP.fade != null && SP.fade !== L.fadeV) { L.fadeV = SP.fade; const f = Math.max(0, Math.min(1, SP.fade));
+        L.ch.visible = f > .02; L.ch.traverse((o) => { if (!o.isMesh || !o.material) return; const m = o.material; o.castShadow = f > .5;
+          if (m.alphaTest > 0) { o.visible = f > .5; return; }          /* cut-out hair cards cannot fade; they switch */
+          const tr = f < .999; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.opacity = f; }); }
       if (L.armsIK) { L.reachW += ((L.moving ? 0 : 1) - L.reachW) * Math.min(1, dt * 4); if (L.reachW > .02) reach(L, L.reachW); }
       if (L.tablet) { L.ch.updateMatrixWorld(true); L.handL.getWorldPosition(hp); L.grp.worldToLocal(hp); L.tablet.position.set(hp.x + .02, hp.y + .06, hp.z + .1); L.tablet.rotation.set(.7, L.yaw, 0); }
       if (L.steth && L.neck) { L.ch.updateMatrixWorld(true); L.neck.getWorldPosition(hp); L.grp.worldToLocal(hp); L.steth.position.copy(hp); L.steth.rotation.y = L.yaw; }

@@ -53,3 +53,14 @@ The intro asks which side the visitor works on and starts that side's 5-step tou
 runs the other side's tour. Deep links: `#supply`, `#clinical`, `#tour`, `#brief`, `#talk` (the old `#people`, `#pumps`, `#pills`
 still resolve). Content lives in `CONTENT`, `TOURS`, `ZCOPY`, `ZPROD` and `BRK` in `build/partA.js`; the simulation is gated by
 `SUP` and `CLIN` in `build/partC.js`.
+
+
+## Scripted moments
+
+The admission desk plays a staged sequence instead of an ambient loop (`stepAdmission` in `build/partC.js`): the patient walks in,
+the wristband feeds out of the printer, the clerk carries it across the desk, it closes round the patient's wrist, and the patient
+walks off toward the room wearing it. The tour's admission step jumps straight to the print.
+
+The scene drives characters through four properties on a person (`src/render/characters.js` reads them every frame):
+`reach` (send a hand to a point in the world, two-bone IK), `lean` (bend forward at the spine), `fade` (0 to 1), and `expose`
+(publish the hand and wrist positions back to the scene). Any new moment can be built from those plus a walking path.
