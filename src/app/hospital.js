@@ -1238,7 +1238,7 @@ function initWorld(){
   function drawLink(){
     var sor=$('sor');
     if(!sor || sor.offsetParent===null){ linkP.setAttribute('d',''); linkC.setAttribute('r',0); return; }
-    _h.copy(dash.position).project(camera);
+    _h.copy(dashNow().position).project(camera);
     var hx=(_h.x*.5+.5)*W, hy=(-_h.y*.5+.5)*H;
     var sr=stageEl.getBoundingClientRect(), pr=sor.getBoundingClientRect();
     var px=pr.left-sr.left, py=pr.top-sr.top+Math.min(64,pr.height/2);

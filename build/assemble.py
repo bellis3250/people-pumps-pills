@@ -10,7 +10,7 @@ REPL={
    ("Simulated read events. Open details to learn what the counters mean","Simulated events. Open details")],
  '801-878':[("var target0=new V3(-8.6,0.8,0);","var target0=new V3(-9.5,1,-2.9);"),("setZ(1.5*fit(),target0)","setZ(1.5*fit(),target0)"),("shc.left=-30; shc.right=30","shc.left=-32; shc.right=32")],
  '946-958':[("RFID DEPLOYMENT","HEALTHCARE")],
- '1668-1683':[("stage>0 && !REDUCED","!REDUCED"),("stage>0?'live':''","anyOff()?'':'live'")],
+ '1668-1683':[("_h.copy(dash.position)","_h.copy(dashNow().position)"),("stage>0 && !REDUCED","!REDUCED"),("stage>0?'live':''","anyOff()?'':'live'")],
  '403-464':[("$('btn-tour').textContent='Exit tour';\n  goStep(0);","$('btn-tour').textContent='Exit tour';\n  TOUR=TOURS[stage]; toured[stage]=true; goStep(0);"),
    ("    finishTour(); return;","    if(!toured[1-stage] && !fromAutoplay){ var o=1-stage; track('tour_cross',{to:KEYS[o]}); setStage(o,true); TOUR=TOURS[o]; toured[o]=true; goStep(0); return; }\n    finishTour(); return;"),
    ("for(var si=0;si<3;si++)","for(var si=0;si<2;si++)"),
