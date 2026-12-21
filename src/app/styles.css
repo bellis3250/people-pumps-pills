@@ -647,3 +647,11 @@ html.s2s, html.s2s body, #s2s-root{height:100%;margin:0}
 .card-media:has(img[hidden]):has(video[hidden]){display:none}
 
 #card-k,#card-h{padding-right:44px}
+
+/* two-sided structure */
+.olink{appearance:none;background:none;border:0;color:var(--muted);font:500 13.5px var(--body-f);text-decoration:underline;cursor:pointer;margin-top:14px;padding:6px 0;min-height:32px}
+.olink:hover,.olink:focus-visible{color:#fff}
+.cross{margin:18px 0 6px;padding:14px 16px;border:1px solid var(--line-2);border-left:3px solid #784dff;border-radius:10px;background:rgba(120,77,255,.08);display:flex;flex-direction:column;gap:8px}
+.cross b{font:600 12px var(--body-f);letter-spacing:.08em;text-transform:uppercase;color:#a99bff}
+.cross span{font-size:14px;line-height:1.45;color:var(--body)}
+.cross .bbtn{align-self:flex-start;white-space:nowrap}

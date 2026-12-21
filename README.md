@@ -40,3 +40,16 @@ so the Eloqua page (`eloqua/eloqua-shell.html`) only needs its host set to the P
 nurses in teal scrubs, a doctor in a white coat with a stethoscope, a pharmacist in a white coat, supply and transport staff in
 navy and grey scrubs, a patient in a gown in the bed, and patients in their own clothes at admissions. Only five base characters
 exist, so some faces repeat across zones. More Mixamo downloads (converted the same way) can be added to the roster.
+
+
+## Branch `supply-to-bedside`: two-sided structure
+
+This branch replaces the three People, Pumps, Pills workflows with two sides of one hospital unit:
+
+- **Supply chain** (RFID): equipment room, doorway readers, supply bins, pharmacy tray check.
+- **Clinical floor** (clinical mobility): admission wristband, badge sign-on, bedside patient and medication scans.
+
+The intro asks which side the visitor works on and starts that side's 5-step tour. Each tour ends with "Cross the hall", which
+runs the other side's tour. Deep links: `#supply`, `#clinical`, `#tour`, `#brief`, `#talk` (the old `#people`, `#pumps`, `#pills`
+still resolve). Content lives in `CONTENT`, `TOURS`, `ZCOPY`, `ZPROD` and `BRK` in `build/partA.js`; the simulation is gated by
+`SUP` and `CLIN` in `build/partC.js`.

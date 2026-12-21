@@ -2,22 +2,21 @@
   <header class="bar">
     <span class="lockup"><a href="https://www.levata.com" target="_blank" rel="noopener"><img class="logo" id="logo" alt="Levata"></a></span>
     <span class="bar-sep" aria-hidden="true"></span>
-    <span class="bar-name">People, Pumps, Pills<span>Clinical mobility with Levata</span></span>
-    <div class="maturity-nav"><span id="maturity-label">Choose a workflow</span><div class="seg" role="group" aria-labelledby="maturity-label">
-      <button class="sbtn" id="s0" aria-pressed="true"><b>People</b></button>
-      <button class="sbtn" id="s1" aria-pressed="false"><b>Pumps</b></button>
-      <button class="sbtn" id="s2" aria-pressed="false"><b>Pills</b></button>
+    <span class="bar-name">Supply room to bedside<span>Healthcare with Levata</span></span>
+    <div class="maturity-nav"><span id="maturity-label">Choose a side</span><div class="seg" role="group" aria-labelledby="maturity-label">
+      <button class="sbtn" id="s0" aria-pressed="true"><b>Supply chain</b></button>
+      <button class="sbtn" id="s1" aria-pressed="false"><b>Clinical floor</b></button>
     </div>
     </div>
     <div class="bar-act"><button class="bbtn" id="btn-motion" type="button" aria-pressed="false">Pause scene motion</button>
-      <button class="bbtn" id="btn-rail" aria-expanded="false" aria-controls="rail">Workflow details</button>
+      <button class="bbtn" id="btn-rail" aria-expanded="false" aria-controls="rail">Details</button>
       <button class="bbtn primary" id="btn-pb">Get the solution brief</button>
     </div>
   </header>
 
   <div class="layout">
     <section class="stage" id="stage">
-      <div id="scene" role="img" aria-label="A hospital unit in cutaway: admissions, a patient room, pharmacy, an equipment room and the nurse station. Scan points and data flows change with each workflow. Drag to orbit, scroll or pinch to zoom."></div>
+      <div id="scene" role="img" aria-label="A hospital unit in cutaway: admissions, a patient room, pharmacy, an equipment room and the nurse station. Scan points and data flows change with the side of the unit you choose. Drag to orbit, scroll or pinch to zoom."></div>
       <svg id="link" aria-hidden="true"><path id="link-p" d=""></path><circle id="link-c" r="0"></circle></svg>
       <div id="labels"></div>
       <button class="hh" id="hh" type="button" hidden></button>
@@ -73,7 +72,7 @@
           <span><i style="background:#8fd0ff;width:6px;height:6px"></i>Moving dot = one scan or read</span>
         </div>
         <div class="hud" aria-live="off">
-          <span class="chip">Workflow<b id="hud-stage">People</b></span>
+          <span class="chip">Side<b id="hud-stage">Supply chain</b></span>
           <span class="chip">Simulated scans and reads<b id="hud-cap">0</b></span>
           <span class="chip warn" id="chip-sys">Events received<b id="hud-sys">0</b></span>
         </div>
@@ -88,20 +87,21 @@
       <div class="ovl" id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="intro-h">
         <div class="ovl-card" style="position:relative">
           <p class="ovl-k">Levata &middot; Healthcare</p>
-          <h2 id="intro-h">People, pumps and pills, <em>from one handheld.</em></h2>
-          <p class="ovl-p">Follow a clinical handheld through a hospital unit as it confirms the patient, finds the equipment and verifies the medication. About two minutes.</p>
+          <h2 id="intro-h">Supply room <em>to bedside.</em></h2>
+          <p class="ovl-p">One hospital unit, two sides. See how RFID keeps the supply side counted and how clinical mobility supports care at the bedside. Where do you work? Each tour takes about a minute.</p>
           <div class="ovl-acts">
-            <button class="obtn primary" id="i-tour" type="button">Take the guided tour <small>9 steps</small></button>
-            <button class="obtn" id="i-explore" type="button">Explore on my own <small>Drag, zoom, click</small></button>
+            <button class="obtn primary" id="i-tour" type="button">Supply chain <small>Equipment, supplies, pharmacy</small></button>
+            <button class="obtn primary" id="i-clin" type="button">Clinical floor <small>Admission, bedside, medication</small></button>
           </div>
+          <button class="olink" id="i-explore" type="button">Skip the tour and explore on my own</button>
         </div>
       </div>
 
-      <div class="nogl" id="nogl" hidden>The 3D hospital needs WebGL, which this browser has turned off. Every workflow is still in the panel.</div>
+      <div class="nogl" id="nogl" hidden>The 3D hospital needs WebGL, which this browser has turned off. Both sides are still in the panel.</div>
     </section>
 
     <aside class="rail" id="rail">
-      <div class="rail-top"><b id="rail-k">Workflow details</b><button class="bbtn" id="rail-x" type="button">Close</button></div>
+      <div class="rail-top"><b id="rail-k">Details</b><button class="bbtn" id="rail-x" type="button">Close</button></div>
       <div style="height:16px" class="rail-pad"></div>
 
       <p class="eyebrow" id="c-eyebrow"></p>
@@ -115,8 +115,9 @@
       <h2>What Levata delivers</h2>
       <ul class="delivers" id="c-delivers"></ul>
       <div class="stats" id="c-stats"></div>
+      <div class="cross" id="c-cross"></div>
 
-      <h2 id="c-gearh">Devices in this workflow</h2>
+      <h2 id="c-gearh">Devices on this side</h2>
       <div class="gear" id="c-gear"></div>
 
       <div class="gate" id="gate">
@@ -147,10 +148,10 @@
           <p style="margin:14px 0 10px;font-size:13px;color:var(--body)">What this form hands sales, <b style="color:#fff">beyond an email address</b>:</p>
           <ul class="capture">
             <li><span>Asked for</span><b id="k-ask">&mdash;</b></li>
-            <li><span>Workflow on screen</span><b id="k-stage">&mdash;</b></li>
-            <li><span>Workflows viewed</span><b id="k-max">&mdash;</b></li>
+            <li><span>Side on screen</span><b id="k-stage">&mdash;</b></li>
+            <li><span>Sides viewed</span><b id="k-max">&mdash;</b></li>
             <li><span>Zones opened</span><b id="k-zones">&mdash;</b></li>
-            <li><span>Time in People / Pumps / Pills</span><b id="k-dwell">&mdash;</b></li>
+            <li><span>Time in Supply chain / Clinical floor</span><b id="k-dwell">&mdash;</b></li>
             <li><span>Watched the guided tour</span><b id="k-tour">&mdash;</b></li>
             <li><span>Switched a scan point off</span><b id="k-brk">&mdash;</b></li>
           </ul>

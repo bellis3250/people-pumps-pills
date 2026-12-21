@@ -89,91 +89,83 @@ function track(name, data){
 var A = SETTINGS.assets;
 
 /* =============================== CONTENT =============================== */
-var NAMES = ['People','Pumps','Pills'];
+var NAMES = ['Supply chain','Clinical floor'];
+var KEYS = ['supply','clinical'];
 var CONTENT = [
- { eyebrow:'Clinical mobility, patient identity', title:'Right patient, <em>every time.</em>',
-   lede:'Care slows down when identity is checked by asking, typing and re-typing. <b>A badge tap and a scan from the clinical handheld do the checking,</b> so clinicians can stay with the patient.',
-   installed:['Wristband printing at admission','Badge tap sign-on at shared workstations','Clinical handhelds at the bedside'],
-   blockhead:'Where identity checks break down',
-   blockers:[['01','Wristbands that will not scan','Smudged or worn bands push staff back to manual checks. The band and the printer matter as much as the scanner.'],
+ { eyebrow:'Supply chain side, RFID', title:'Count it <em>without the walk.</em>',
+   lede:'Pumps, supplies and medication trays are counted by people walking the unit. <b>RFID tags and readers do the counting,</b> so supply chain, biomed and pharmacy work from what is actually there.',
+   installed:['RFID tags on mobile equipment','Fixed readers at doorways and storage','Handheld RFID for supply bins','RFID tray check in pharmacy'],
+   blockhead:'Where the count goes wrong',
+   blockers:[['01','Holding on to equipment','When equipment is hard to find, units keep it close. Visibility makes sharing safe again.'],
+             ['02','Buying what you already own','A shortage is often misplaced equipment. An accurate count comes before the next order.'],
+             ['03','Manual tray and bin checks','Checking item by item takes pharmacy and supply time and invites misses.']],
+   delivers:[['Facility assessment','Walk the unit, map the gaps'],['Deployment and staging','Configured before it arrives'],['Device management','Monitored, updated, supported'],['Media and RFID programs','Wristbands, labels and tags that scan']],
+   stats:[['56 min','Weekly time each clinician spent searching for equipment at Hull University Teaching Hospitals before RFID tracking'],['88,000','Staff hours a year Hull reports saving since']],
+   gateP:'How Levata approaches RFID for hospital equipment, supplies and pharmacy.',
+   src:'Equipment room, doorways and pharmacy',
+   cross:['Across the hall','The same Levata team equips the clinical floor: wristbands, healthcare handhelds and bedside scanning.','See the clinical floor'] },
+ { eyebrow:'Clinical floor, clinical mobility', title:'Right patient, <em>right medication.</em>',
+   lede:'Care slows down when identity and medication are checked by asking, typing and re-typing. <b>A badge tap and a scan from the clinical handheld do the checking,</b> so clinicians can stay with the patient.',
+   installed:['Wristband printing at admission','Badge tap sign-on at shared workstations','Healthcare handhelds at the bedside','Bedside medication scanning'],
+   blockhead:'Where bedside checks break down',
+   blockers:[['01','Wristbands and labels that will not scan','A smudged band or label pushes staff back to manual checks. Printer and media matter as much as the scanner.'],
              ['02','Shared devices, slow sign-on','When signing on is slow, workarounds follow. A badge tap keeps each action tied to the person who took it.'],
              ['03','Devices not built for clinical use','Consumer phones are not made for disinfectants, long shifts or constant scanning. Healthcare devices are.']],
    delivers:[['Facility assessment','Walk the unit, map the gaps'],['Deployment and staging','Configured before it arrives'],['Device management','Monitored, updated, supported'],['Media and RFID programs','Wristbands, labels and tags that scan']],
-   stats:[['57%','Hospitals surveyed that improved patient admission and assessment in the last two years'],['66%','Of those, the share that cut patient wait times at admission']],
-   gateP:'How Levata approaches patient identification, clinical mobility and the devices behind them.',
-   src:'Admission, station and bedside' },
- { eyebrow:'Clinical mobility, equipment', title:'Find the pump <em>from your handheld.</em>',
-   lede:'Pumps, carts and wheelchairs go missing in hallways, closets and stairwells. <b>Tags and readers keep a last-seen location, and the clinical handheld shows it,</b> so staff spend less time searching.',
-   installed:['RFID tags on mobile equipment','Fixed readers at doorways and storage','Last-seen location on the clinical handheld'],
-   blockhead:'Why equipment goes missing',
-   blockers:[['01','Holding on to equipment','When equipment is hard to find, units keep it close. Visibility makes sharing safe again.'],
-             ['02','Buying what you already own','A shortage is often misplaced equipment. An accurate count comes before the next order.'],
-             ['03','Missed cleaning and maintenance','Equipment that cannot be found cannot be cleaned or serviced on schedule.']],
-   delivers:[['Facility assessment','Walk the unit, map the gaps'],['Deployment and staging','Configured before it arrives'],['Device management','Monitored, updated, supported'],['Media and RFID programs','Wristbands, labels and tags that scan']],
-   stats:[['56 min','Weekly time each clinician spent searching for equipment at Hull University Teaching Hospitals before RFID tracking'],['88,000','Staff hours a year Hull reports saving since']],
-   gateP:'How Levata approaches clinical mobility, asset tracking and RFID for hospitals.',
-   src:'Doorway and storage readers' },
- { eyebrow:'Clinical mobility, medication', title:'Right medication, <em>right patient.</em>',
-   lede:'Medication passes through many hands between pharmacy and bedside. <b>Each scan from the clinical handheld is a checkpoint</b> that confirms the right item reached the right patient.',
-   installed:['RFID tray check in pharmacy','Medication label printing','Bedside medication scanning'],
-   blockhead:'Where medication checks break down',
-   blockers:[['01','Manual tray checks','Checking a tray item by item takes pharmacy time and invites misses.'],
-             ['02','Labels that fail at the bedside','A label that will not scan sends the nurse back to typing.'],
-             ['03','Scans that never reach the record','A scan helps only when the application checks it against the order and records the result.']],
-   delivers:[['Facility assessment','Walk the unit, map the gaps'],['Deployment and staging','Configured before it arrives'],['Device management','Monitored, updated, supported'],['Media and RFID programs','Wristbands, labels and tags that scan']],
-   stats:[['73%','Hospitals that improved medication administration and report fewer medication errors'],['62%','Hospitals surveyed that improved medication administration and verification in the last two years']],
-   gateP:'How Levata approaches medication verification, labeling and scanning from pharmacy to bedside.',
-   src:'Pharmacy and bedside' }
+   stats:[['73%','Hospitals that improved medication administration and report fewer medication errors'],['66%','Hospitals that improved patient admission and cut wait times']],
+   gateP:'How Levata approaches patient identification, clinical mobility and bedside medication checks.',
+   src:'Admission, station and bedside',
+   cross:['Across the hall','The same Levata team keeps the supply side counted: RFID for equipment, supply bins and pharmacy trays.','See the supply chain side'] }
 ];
 var GATE={h:'Get the healthcare solution brief.', meet:'Talk to a healthcare specialist', inside:'The Levata Healthcare Solution Brief and the healthcare product linecard.'};
 var ZK = ['admit','hall','room','pharm','supply','sys'];
-var ZNAME = {admit:'Admissions', hall:'Nurse station and corridor', room:'Patient room', pharm:'Pharmacy', supply:'Equipment and supply room', sys:'Clinical systems'};
+var ZNAME = {admit:'Admissions', hall:'Nurse station and corridor', room:'Patient room', pharm:'Pharmacy', supply:'Equipment and supply room', sys:'Systems of record'};
 var ZSHORT = {admit:'Admissions', hall:'Station', room:'Patient room', pharm:'Pharmacy', supply:'Equipment'};
 /* which zones take part in each workflow */
-var ZUSE = [{admit:1,hall:1,room:1},{supply:1,hall:1,room:1},{pharm:1,room:1}];
+var ZUSE = [{supply:1,hall:1,room:1,pharm:1},{admit:1,hall:1,room:1}];
 /* zone card copy: one entry per workflow, d = default when the zone is not part of the current workflow */
 var ZCOPY = {
- admit:{0:['Identity starts at the front desk.','A wristband is printed with the patient’s barcode at admission. Every later step can confirm the right patient with a scan.'],
-        d:['Where the wristband is issued.','Admissions prints the barcode wristband that the bedside scans depend on. See it in the People workflow.']},
- hall:{0:['A badge tap opens the right record.','Clinicians tap a badge to sign on to shared workstations and handhelds, so time goes to the patient instead of passwords.'],
-       1:['Doorways record where equipment went.','Fixed readers capture the tag as tagged equipment passes. The location updates as a last-seen room: a starting point for the search, not a guarantee.'],
-       d:['The path between pharmacy and bedside.','Sign-on and equipment movement happen here. See them in the People and Pumps workflows.']},
- room:{0:['Scan the wristband before care begins.','A clinical handheld reads the wristband and the application confirms the patient against the record.'],
-       1:['The pump at the bedside is accounted for.','A tagged pump in use shows as in use in this room, so no one counts it as missing or available.'],
-       2:['Match patient, medication and order.','The nurse scans the wristband, then the medication. The application checks both against the order before the dose is recorded.']},
- pharm:{2:['Check the whole tray in one read.','Tagged medications are read together at a tray station. The application compares the read to the kit list and flags what is missing.'],
-        d:['Where medication checks begin.','Pharmacy verifies trays and labels medication before it reaches the unit. See it in the Pills workflow.']},
- supply:{1:['Know what is ready before anyone goes looking.','Tagged pumps are read where they are stored, and supply bins are scanned as they are restocked, so counts come from the room, not from a walk around the unit.'],
-         d:['Clean equipment and supplies.','Pumps and supply bins are stored here. See how they are tracked in the Pumps workflow.']},
- sys:{0:['Identity events reach the record.','Wristband issue, sign-on and bedside confirmation arrive as events the clinical applications can act on.'],
-      1:['One equipment view.','Stored, in use and last seen come together in one place, on the workstation or the handheld.'],
-      2:['Medication checks on the record.','Tray reads and bedside scans arrive as events, so each check is documented when it happens.']}
+ admit:{1:['Identity starts at the front desk.','A wristband is printed with the patient\u2019s barcode at admission. Every later step can confirm the right patient with a scan.'],
+        d:['Where the wristband is issued.','Admissions prints the barcode wristband that the bedside scans depend on. See it on the Clinical floor side.']},
+ hall:{0:['Doorways record where equipment went.','Fixed readers capture the tag as tagged equipment passes. The location updates as a last-seen room: a starting point for the search, not a guarantee.'],
+       1:['A badge tap opens the right record.','Clinicians tap a badge to sign on to shared workstations and handhelds, so time goes to the patient instead of passwords.']},
+ room:{0:['The pump at the bedside is accounted for.','A tagged pump in use shows as in use in this room, so no one counts it as missing or available.'],
+       1:['Match patient, medication and order.','With one healthcare handheld the nurse scans the wristband, then the medication. The application checks both against the order before the dose is recorded.']},
+ pharm:{0:['Check the whole tray in one read.','Tagged medications are read together at a tray station. The application compares the read to the kit list and flags what is missing.'],
+        d:['Where medication is prepared.','Pharmacy checks trays and labels medication before it reaches the unit. See the tray check on the Supply chain side.']},
+ supply:{0:['Know what is ready before anyone goes looking.','Tagged pumps are read where they are stored, and supply bins are scanned as they are restocked, so counts come from the room, not from a walk around the unit.'],
+         d:['Clean equipment and supplies.','Pumps and supply bins are stored here. See how they are tracked on the Supply chain side.']},
+ sys:{0:['One view of equipment, supplies and trays.','Stored, in use, last seen and tray results arrive as events, so supply chain, biomed and pharmacy work from the same record.'],
+      1:['Identity and medication checks on the record.','Wristband issue, sign-on and bedside scans arrive as events, so each check is documented when it happens.']}
 };
 function zcopy(k){ var z=ZCOPY[k]; return z[stage]||z.d||z[0]; }
 var ZINST = {
- admit:{0:'Wristband printer at the desk',d:'Wristband printer at the desk'},
- hall:{0:'Badge reader at the nurse station',1:'Fixed RFID readers above the doorways',d:'Workstation on wheels'},
- room:{0:'Clinical handheld, wristband',1:'RFID tag on the infusion pump',2:'Clinical handheld, scanner on the cart'},
- pharm:{2:'RFID tray station, label printer',d:'RFID tray station, label printer'},
- supply:{1:'Fixed RFID reader, tagged pumps, bin labels',d:'Tagged pumps, labeled bins'},
+ admit:{d:'Wristband printer at the desk'},
+ hall:{0:'Fixed RFID readers above the doorways',1:'Badge reader at the nurse station'},
+ room:{0:'RFID tag on the infusion pump',1:'Healthcare handheld, wristband, door kiosk'},
+ pharm:{d:'RFID tray station, label printer'},
+ supply:{0:'Fixed RFID reader, tagged pumps, bin labels',d:'Tagged pumps, labeled bins'},
  sys:{d:'Event feed from each scan point'}
 };
 function zinst(k){ var z=ZINST[k]; return z[stage]||z.d; }
 var SLABEL = {live:'Live', idle:'Not in this view', offline:'Offline', partial:'Has gaps'};
-var TOUR = [
- {s:0,f:'admit',k:'People, admission',h:'Identity starts with the wristband.',p:'At admission, a wristband is printed with the patient’s barcode. Every later step can confirm the right patient with a scan instead of a question.',d:9},
- {s:0,f:'station',k:'People, clinician sign-on',h:'A badge tap opens the right record.',p:'Clinicians tap a badge to sign on to shared workstations and handhelds, so time goes to the patient instead of passwords.',d:9},
- {s:0,f:'roomHero',k:'People, bedside',h:'The handheld confirms the patient.',p:'The nurse scans the wristband with a healthcare mobile computer and the application confirms the patient against the record. The same device carries the rest of the shift.',d:11},
- {s:1,f:'supply',k:'Pumps, equipment room',h:'Know what is ready before anyone goes looking.',p:'Tagged infusion pumps are read where they are stored, so the available count comes from the room, not from a walk around the unit.',d:10},
- {s:1,f:'door',k:'Pumps, on the move',h:'Each doorway records where equipment went.',p:'Fixed readers capture the tag as a pump passes. The location updates as a last-seen room: a starting point for the search, not a guarantee.',d:11},
- {s:1,f:'sys',k:'Pumps, one equipment view',h:'Find it from the handheld, not the stairwell.',p:'Stored, in use and last seen come together in one view that staff can open on the device they already carry.',d:10},
- {s:2,f:'pharm',k:'Pills, pharmacy',h:'Check the whole tray in one read.',p:'Tagged medications are read together at a tray station. The application compares the read to the kit list and flags what is missing.',d:10},
- {s:2,f:'roomHero',k:'Pills, bedside',h:'Match patient, medication and order.',p:'With the same handheld, the nurse scans the wristband, then the medication. The application checks both against the order before the dose is recorded.',d:10},
- {s:2,f:'all',k:'Your next step',h:'Start with the device in every hand.',p:'Clinical mobility is the thread through all three workflows. Get the Levata Healthcare Solution Brief, or talk with a healthcare specialist about where to start.',d:10,cta:true}
+/* one short tour per side; each ends with a look across the hall at the other side */
+var TOURS = [
+ [{s:0,f:'supply',k:'Supply chain, equipment room',h:'Know what is ready before anyone goes looking.',p:'Tagged infusion pumps are read where they are stored, and supply bins are read as they are restocked, so counts come from the room, not from a walk around the unit.',d:10},
+  {s:0,f:'door',k:'Supply chain, on the move',h:'Each doorway records where equipment went.',p:'Fixed readers capture the tag as a pump passes. The location updates as a last-seen room: a starting point for the search, not a guarantee.',d:11},
+  {s:0,f:'pharm',k:'Supply chain, pharmacy',h:'Check the whole tray in one read.',p:'Tagged medications are read together at a tray station. The application compares the read to the kit list and flags what is missing.',d:10},
+  {s:0,f:'sys',k:'Supply chain, one record',h:'Find it from the screen, not the stairwell.',p:'Stored, in use, last seen and tray results come together in one view for supply chain, biomed and pharmacy.',d:10},
+  {s:0,f:'all',k:'Across the hall',h:'The same team equips the clinical floor.',p:'RFID keeps the supply side counted. On the clinical floor, Levata supplies the wristbands, healthcare handhelds and bedside scanning. Cross the hall to see it, or get the solution brief.',d:10,cta:true}],
+ [{s:1,f:'admit',k:'Clinical floor, admission',h:'Identity starts with the wristband.',p:'At admission, a wristband is printed with the patient\u2019s barcode. Every later step can confirm the right patient with a scan instead of a question.',d:9},
+  {s:1,f:'station',k:'Clinical floor, sign-on',h:'A badge tap opens the right record.',p:'Clinicians tap a badge to sign on to shared workstations and handhelds, so time goes to the patient instead of passwords.',d:9},
+  {s:1,f:'roomHero',k:'Clinical floor, bedside',h:'The handheld confirms the patient.',p:'The nurse scans the wristband with a healthcare mobile computer and the application confirms the patient against the record.',d:10},
+  {s:1,f:'roomHero',k:'Clinical floor, medication',h:'Then it checks the medication.',p:'With the same handheld, the nurse scans the medication. The application checks patient and medication against the order before the dose is recorded.',d:10},
+  {s:1,f:'all',k:'Across the hall',h:'The same team counts the supply side.',p:'Clinical mobility covers the bedside. In the equipment room and pharmacy, Levata uses RFID to keep pumps, supplies and medication trays counted. Cross the hall to see it, or get the solution brief.',d:10,cta:true}]
 ];
+var TOUR = TOURS[0], toured=[false,false];
 
 /* =============================== STATE =============================== */
-var stage=0, maxStage=0, dwell=[0,0,0], seen=[true,false,false], zonesOpened={}, openZone=null, sawTour=false, askedFor=null;
+var stage=0, maxStage=0, dwell=[0,0], seen=[true,false], zonesOpened={}, openZone=null, sawTour=false, askedFor=null;
 var motionPaused=false;
 $('btn-motion').addEventListener('click',function(){motionPaused=!motionPaused;this.textContent=motionPaused?'Resume scene motion':'Pause scene motion';this.setAttribute('aria-pressed',String(motionPaused));track('motion_pause',{paused:motionPaused});});
 var captured=0, inSys=0, unsynced=0, inSysShown=0;
@@ -191,29 +183,28 @@ function renderRail(){
   $('c-stats').innerHTML=c.stats.map(function(s){return '<div class="stat"><b>'+s[0]+'</b><span>'+s[1]+'</span></div>';}).join('');
   $('g-h').textContent=GATE.h; $('g-p').textContent=c.gateP; $('g-meet').textContent=GATE.meet; $('g-inside').textContent=GATE.inside;
   $('hud-stage').textContent=NAMES[stage]; $('log-src').textContent=c.src;
-  for(var i=0;i<3;i++) $('s'+i).setAttribute('aria-pressed', i===stage?'true':'false');
+  for(var i=0;i<2;i++) $('s'+i).setAttribute('aria-pressed', i===stage?'true':'false');
   $('now-k').textContent = 'What you are seeing, '+NAMES[stage];
   $('now-t').textContent = NOW[stage];
+  var x=$('c-cross'); if(x){ x.innerHTML='<b>'+c.cross[0]+'</b><span>'+c.cross[1]+'</span><button class="bbtn" type="button" id="c-cross-b">'+c.cross[2]+' &rsaquo;</button>'; }
   renderSOR(); renderBreak(); renderGear();
 }
 var NOW=[
- 'A wristband is printed at admission, a nurse taps a badge to sign on, and the wristband is scanned at the bedside. Each moving dot is a simulated event on its way to the clinical systems.',
- 'Tagged pumps are read in the equipment room and at each doorway they pass. The clinical systems keep a last-seen location for each one, and staff can look it up from a handheld.',
- 'Pharmacy reads a full medication tray at once, and the nurse scans wristband and medication at the bedside before the dose is recorded.'
+ 'Tagged pumps are read in the equipment room and at each doorway they pass, supply bins are read as they are restocked, and pharmacy reads a full medication tray at once. Each moving dot is a simulated read on its way to the record.',
+ 'A wristband is printed at admission, a nurse taps a badge to sign on, and at the bedside one handheld scans the wristband, then the medication. Each moving dot is a simulated event on its way to the clinical systems.'
 ];
 var SOR=[
- {t:'Clinical systems',s:'Streaming',big:'Patient ID',sub:'Simulated identity and sign-on events'},
- {t:'Clinical systems',s:'Streaming',big:'Equipment',sub:'Simulated location updates'},
- {t:'Clinical systems',s:'Streaming',big:'Medication',sub:'Simulated verification events'}
+ {t:'Systems of record',s:'Streaming',big:'RFID reads',sub:'Simulated equipment, supply and tray reads'},
+ {t:'Clinical systems',s:'Streaming',big:'Bedside',sub:'Simulated identity and medication events'}
 ];
 /* ---- switch a scan point off and watch the record fall behind ---- */
 var BRK=[
- {k:'wrist',s:0,label:'Bedside wristband scan',zone:'room'},
- {k:'sso',s:0,label:'Badge tap sign-on',zone:'hall'},
- {k:'door',s:1,label:'Doorway readers',zone:'hall'},
- {k:'store',s:1,label:'Equipment room reader',zone:'supply'},
- {k:'bcma',s:2,label:'Bedside medication scan',zone:'room'},
- {k:'tray',s:2,label:'Pharmacy tray check',zone:'pharm'}
+ {k:'store',s:0,label:'Equipment room reader',zone:'supply'},
+ {k:'door',s:0,label:'Doorway readers',zone:'hall'},
+ {k:'tray',s:0,label:'Pharmacy tray check',zone:'pharm'},
+ {k:'sso',s:1,label:'Badge tap sign-on',zone:'hall'},
+ {k:'wrist',s:1,label:'Bedside wristband scan',zone:'room'},
+ {k:'bcma',s:1,label:'Bedside medication scan',zone:'room'}
 ];
 var OFF={}, MISSED={}, triedBreak=false;
 function resetBreak(){ BRK.forEach(function(b){ OFF[b.k]=false; MISSED[b.k]=0; }); }
@@ -267,13 +258,13 @@ function tickSOR(){
     $('brk-note').hidden=false; $('brk-note').textContent='The wall monitor and this panel now show that area as Offline.';
     return;
   } else if($('now').classList.contains('alert')){ $('now').classList.remove('alert'); $('now-k').textContent='What you are seeing, '+NAMES[stage]; $('now-t').textContent=NOW[stage]; $('brk-note').hidden=true; }
-  $('sor-w').textContent = 'Every scan point in this workflow is reporting';
+  $('sor-w').textContent = 'Every scan point on this side is reporting';
 }
 function setStage(i, fromTour){
   var prev=stage; stage=i; maxStage=Math.max(maxStage,i); seen[i]=true;
   if(i!==prev){ captured=0; inSys=0; inSysShown=0; resetBreak(); $('log-rows').innerHTML=''; }
   renderRail();
-  if(i!==prev){ showBanner(i); track('stage',{stage:NAMES[i].toLowerCase()}); try{ history.replaceState(null,'',location.pathname+location.search+'#'+NAMES[i].toLowerCase()); }catch(e){} }
+  if(i!==prev){ showBanner(i); track('stage',{stage:KEYS[i]}); try{ history.replaceState(null,'',location.pathname+location.search+'#'+KEYS[i]); }catch(e){} }
   if(W3) W3.onStage(i, fromTour);
   if(!fromTour && openZone) showZone(openZone);
   $('g-body').hidden=true; $('g-done').hidden=true;
@@ -328,13 +319,13 @@ function prodHTML(k,extra){ var p=PROD[k], src=SETTINGS.products[k], url=SETTING
   var name = has(url) ? '<a href="'+withUtm(url,'device-'+k)+'" target="_blank" rel="noopener">'+p.n+'</a>' : p.n;
   return '<div class="prod">'+pic+'<div><b>'+name+(extra?'<em>'+extra+'</em>':'')+'</b><span>'+p.r+'</span></div></div>'; }
 function setProd(list){ var el=$('card-prod'); var h=(list||[]).map(function(k){return prodHTML(k);}).join(''); el.innerHTML=h; el.hidden=!h; }
-var ZPROD={admit:{0:['zq610','omniband','kc401'],d:['zq610','omniband']}, hall:{0:['sso','hc50'],1:['fxr90'],d:['et401']}, room:{0:['hc501','hc50','omniband'],1:['rfidlabels','fxr90'],2:['ds8288','ds8208','hc50']},
-           pharm:{2:['rfidTray','ds55','zq610'],d:['ds55','zq610']}, supply:{1:['fxr90','tc22r','rfd40','rfidlabels'],d:['rfidlabels']}, sys:{d:[]}};
+var ZPROD={admit:{1:['zq610','omniband','kc401'],d:['zq610','omniband']}, hall:{0:['fxr90','rfidlabels'],1:['sso','hc50']}, room:{0:['rfidlabels','fxr90'],1:['hc501','hc50','ds8288','omniband']},
+           pharm:{0:['rfidTray','ds55','zt411r'],d:['ds55','zq610']}, supply:{0:['fxr90','tc22r','rfd40','rfidlabels'],d:['rfidlabels']}, sys:{d:[]}};
 function zprod(k){ var z=ZPROD[k]; return z[stage]||z.d||[]; }
 var PH=SETTINGS.photos;
-var ZIMG={hall:{0:PH.mobility}, room:{0:PH.bedscan,1:PH.pump,2:PH.vial}, pharm:{2:PH.label}, supply:{1:PH.carts}};
+var ZIMG={hall:{1:PH.mobility}, room:{0:PH.pump,1:PH.bedscan}, pharm:{0:PH.label}, supply:{0:PH.carts}};
 function zimg(k){ var z=ZIMG[k]; return (z&&z[stage])||null; }
-var GEAR=[['hc501','hc50','zq610','omniband'],['hc501','fxr90','tc22r','rfidlabels'],['hc501','ds8288','ds55','zq610']];
+var GEAR=[['fxr90','tc22r','rfd40','rfidlabels','zt411r'],['hc501','hc50','ds8288','zq610','omniband','kc401']];
 function renderGear(){ var el=$('c-gear'); if(!el) return; el.innerHTML=GEAR[stage].map(function(g){ return prodHTML(g); }).join(''); }
 var HW={
  wb:{label:'Wristband printer',k:'Admissions, the hardware',h:'Wristband printing at the desk',
@@ -389,7 +380,7 @@ function showTourCard(step, n){
   $('card-inst').hidden=true;
   $('tnav').hidden=false; $('thint').hidden=false; $('card-bar').hidden=!tourAuto;
   $('t-prev').disabled = n===0;
-  $('t-next').innerHTML = n===TOUR.length-1 ? 'Finish' : 'Next &rsaquo;';
+  $('t-next').innerHTML = n===TOUR.length-1 ? (toured[1-stage] ? 'Finish' : 'Cross the hall &rsaquo;') : 'Next &rsaquo;';
   $('t-auto').setAttribute('aria-pressed', tourAuto?'true':'false'); $('t-auto').textContent = tourAuto?'Pause autoplay':'Autoplay';
   $('t-dots').innerHTML = TOUR.map(function(_,i){ return '<i'+(i===n?' class="on"':'')+'></i>'; }).join('');
   setCardImg(null);
@@ -406,7 +397,7 @@ function startTour(auto){
   closeOverlays();
   tourOn=true; sawTour=true; tourAuto=!!auto; track('tour_start',{auto:!!auto});
   $('btn-tour').setAttribute('aria-pressed','true'); $('btn-tour').textContent='Exit tour';
-  goStep(0);
+  TOUR=TOURS[stage]; toured[stage]=true; goStep(0);
 }
 function stopTour(){
   if(!tourOn) return;
@@ -427,6 +418,7 @@ function goStep(i){
 function nextStep(fromAutoplay){
   if(tourIdx>=TOUR.length-1){
     if(fromAutoplay && KIOSK){ goStep(0); return; }
+    if(!toured[1-stage] && !fromAutoplay){ var o=1-stage; track('tour_cross',{to:KEYS[o]}); setStage(o,true); TOUR=TOURS[o]; toured[o]=true; goStep(0); return; }
     finishTour(); return;
   }
   goStep(tourIdx+1);
@@ -439,7 +431,7 @@ $('btn-tour').addEventListener('click', function(){ if(tourOn) stopTour(); else 
 function activity(e){ idleT=0; if(e && e.type!=='keydown' && e.target && e.target.closest && e.target.closest('#scene')) lastInteract=performance.now(); }
 ['pointerdown','pointermove','keydown','wheel'].forEach(function(ev){ document.addEventListener(ev, activity, {passive:true}); });
 
-for(var si=0;si<3;si++){ (function(i){ $('s'+i).addEventListener('click', function(){ if(tourOn) stopTour(); setStage(i,false); }); })(si); }
+for(var si=0;si<2;si++){ (function(i){ $('s'+i).addEventListener('click', function(){ if(tourOn) stopTour(); setStage(i,false); }); })(si); }
 document.addEventListener('keydown', function(e){
   if(e.target && /input|textarea/i.test(e.target.tagName)) return;
   if(tourOn){
@@ -447,7 +439,7 @@ document.addEventListener('keydown', function(e){
     if(e.key==='ArrowLeft'){ if(tourIdx>0) goStep(tourIdx-1); return; }
     if(e.key==='Escape'){ stopTour(); return; }
   }
-  if(e.key==='1'||e.key==='2'||e.key==='3'){ if(tourOn) stopTour(); setStage(+e.key-1,false); }
+  if(e.key==='1'||e.key==='2'){ if(tourOn) stopTour(); setStage(+e.key-1,false); }
 });
 $('btn-reset').addEventListener('click', function(){ closeCard(); if(W3) W3.focus('stage'); });
 var fsBtn=$('btn-fs');
@@ -481,10 +473,10 @@ function revealGate(what){
 }
 function withUtm(u, content){
   if(!has(u)) return u; var s=u.indexOf('?')<0?'?':'&';
-  return u + s + 'utm_source='+encodeURIComponent(QS.utm_source||'people-pumps-pills-experience')+'&utm_medium='+encodeURIComponent(QS.utm_medium||'web')+'&utm_campaign='+encodeURIComponent(QS.utm_campaign||SETTINGS.campaign)+'&utm_content='+encodeURIComponent(content);
+  return u + s + 'utm_source='+encodeURIComponent(QS.utm_source||'supply-room-to-bedside-experience')+'&utm_medium='+encodeURIComponent(QS.utm_medium||'web')+'&utm_campaign='+encodeURIComponent(QS.utm_campaign||SETTINGS.campaign)+'&utm_content='+encodeURIComponent(content);
 }
 function bookOrGate(){
-  track('book_click',{stage:NAMES[stage].toLowerCase()});
+  track('book_click',{stage:KEYS[stage]});
   if(has(SETTINGS.bookingUrl)){ window.open(withUtm(SETTINGS.bookingUrl,'booking'), '_blank', 'noopener'); return; }
   revealGate('Specialist conversation');
 }
@@ -530,7 +522,7 @@ $('g-form').addEventListener('submit', function(e){
   if(err){ $('g-err').textContent=err; $('g-err').hidden=false; return; }
   var sent = postToEloqua(vis);
   gateDone=true; try{ localStorage.setItem('hc3d_gate','1'); }catch(e2){}
-  track('gate_submit',{ask:askedFor||'Solution brief', stage:NAMES[stage].toLowerCase(), connected:sent});
+  track('gate_submit',{ask:askedFor||'Solution brief', stage:KEYS[stage], connected:sent});
   $('g-body').hidden=true; $('g-done').hidden=false;
   $('g-thx').textContent = 'Thanks, '+vis.first+'.'+(isBrief(askedFor||'Solution brief') ? ' Your solution brief is ready.' : ' A Levata healthcare specialist will be in touch.');
   var acts='';
@@ -552,15 +544,18 @@ $('g-form').addEventListener('submit', function(e){
 /* =============================== STAGE BANNER =============================== */
 var bannerT=null;
 function showBanner(i){
-  var b=$('sbanner'); b.textContent=NAMES[i]+': '+['Wristband, badge and bedside scan confirm the right patient.','Tags and readers keep a last-seen location for every pump.','Pharmacy and bedside scans check each medication against the order.'][i];
+  var b=$('sbanner'); b.textContent=NAMES[i]+': '+['RFID keeps equipment, supplies and medication trays counted.','Wristband, badge and one handheld confirm the patient and the medication.'][i];
   b.classList.add('on'); clearTimeout(bannerT); bannerT=setTimeout(function(){ b.classList.remove('on'); }, 4500);
 }
 
 /* =============================== INTRO =============================== */
 function closeOverlays(){ $('intro').hidden=true; }
 function showIntro(){ if(!SETTINGS.introOnLoad && !KIOSK) return; $('intro').hidden=false; track('intro_view'); try{ $('i-tour').focus({preventScroll:true}); }catch(e){} }
-$('i-tour').addEventListener('click', function(){ closeOverlays(); startTour(false); });
+function pickSide(i){ closeOverlays(); track('side_pick',{side:KEYS[i]}); if(stage!==i) setStage(i,true); startTour(false); }
+$('i-tour').addEventListener('click', function(){ pickSide(0); });
+$('i-clin').addEventListener('click', function(){ pickSide(1); });
 $('i-explore').addEventListener('click', function(){ closeOverlays(); track('explore'); });
+document.addEventListener('click', function(e){ var b=e.target.closest && e.target.closest('#c-cross-b'); if(!b) return; if(tourOn) stopTour(); track('cross',{to:KEYS[1-stage]}); setStage(1-stage,false); });
 document.addEventListener('keydown', function(e){ if(e.key==='Escape' && !$('intro').hidden) closeOverlays(); });
 
 /* =============================== LAYOUT =============================== */
@@ -571,7 +566,7 @@ function fitStage(){
   stageBox.classList.toggle('compact', w<1180 || h<760);
   stageBox.classList.toggle('tight', w<760 || h<520);
 }
-function railOpen(on){ shellEl.classList.toggle('rail-open',on); $('btn-rail').setAttribute('aria-expanded',on?'true':'false'); $('btn-rail').textContent=on?'Hide details':'Workflow details'; }
+function railOpen(on){ shellEl.classList.toggle('rail-open',on); $('btn-rail').setAttribute('aria-expanded',on?'true':'false'); $('btn-rail').textContent=on?'Hide details':'Details'; }
 $('btn-rail').addEventListener('click', function(){ railOpen(!shellEl.classList.contains('rail-open')); });
 $('rail-x').addEventListener('click', function(){ railOpen(false); });
 $('btn-pb').addEventListener('click', function(){ revealGate('Solution brief'); });
@@ -587,12 +582,12 @@ function pushLog(t){ var r=$('log-rows'), d=document.createElement('div'); d.tex
 $('logo').onerror=function(){ this.onerror=null; this.src=new URL('media/levata-logo-wht.png', document.baseURI).href; }; $('logo').src = A.logo;
 
 renderRail();
-/* deep links from emails and QR codes: #people #pumps #pills #tour #brief #talk */
+/* deep links from emails and QR codes: #supply #clinical #tour #brief #talk (older #people #pumps #pills still work) */
 (function(){
-  var h=(QS.stage||QS.view||(location.hash||'').replace('#','')).toLowerCase();
-  var si=['people','pumps','pills'].indexOf(h);
-  if(si>0){ setTimeout(function(){ setStage(si,false); }, 300); }
-  else if(si===0){ /* already People */ }
+  var h=(QS.stage||QS.view||QS.side||(location.hash||'').replace('#','')).toLowerCase();
+  var si={supply:0,pumps:0,clinical:1,people:1,pills:1}[h];
+  if(si===1){ setTimeout(function(){ setStage(1,false); }, 300); }
+  else if(si===0){ /* already the supply chain side */ }
   else if(h==='tour'){ setTimeout(function(){ startTour(false); }, 400); }
   else if(h==='brief'){ setTimeout(function(){ revealGate('Solution brief'); }, 300); }
   else if(h==='talk'){ setTimeout(bookOrGate, 300); }
@@ -712,9 +707,9 @@ function initWorld(){
   function setZ(z,tg){ tg=tg||target; _dir.subVectors(camera.position,tg); if(_dir.lengthSq()<1e-6) _dir.set(0,1,1); _dir.normalize().multiplyScalar(KD/z); camera.position.copy(tg).add(_dir); }
   function getZ(){ return KD/Math.max(.01,camera.position.distanceTo(target)); }
   var AZ=0.92, POL=0.98, DIST=180;
-  var target0=new V3(7.5,1,-3.2);
+  var target0=new V3(-9.5,1,-2.9);
   camera.position.set(target0.x+DIST*Math.sin(POL)*Math.sin(AZ), target0.y+DIST*Math.cos(POL), target0.z+DIST*Math.sin(POL)*Math.cos(AZ));
-  setZ(2.0*fit(),target0); camera.updateProjectionMatrix(); camera.lookAt(target0);
+  setZ(1.5*fit(),target0); camera.updateProjectionMatrix(); camera.lookAt(target0);
   function fit(){ var a=W/H; return Math.max(.42, Math.min(1, a/1.55)); }
 
   var controls=null, target=target0.clone();
@@ -1149,16 +1144,17 @@ function initWorld(){
   function tickRipples(dt){ for(var i=0;i<ripples.length;i++){ var r=ripples[i]; if(r.t>=1) continue; r.t=Math.min(1,r.t+dt*1.15); var e=1-Math.pow(1-r.t,3);
     r.o.scale.setScalar(.15+e*r.s); r.m.opacity=(1-r.t)*.75; if(r.t>=1) r.o.visible=false; } }
   /* ---------- events ---------- */
+  var SUP=0, CLIN=1;   /* the two sides of the unit: supply chain (RFID) and clinical floor (mobility) */
   var flowAge=-1;
   function resetTourEvents(){ flowAge=-1; pkts.forEach(function(p){p.live=false;p.o.visible=false;}); ripples.forEach(function(r){r.t=1;r.o.visible=false;}); }
-  /* one simulated scan or read. brk = the scan point that can be switched off; st = the workflow it belongs to */
+  /* one simulated scan or read. brk = the scan point that can be switched off; st = the side it belongs to (SUP or CLIN) */
   function emit(brk,st,pos,msg){
     if(stage!==st) return false;
     captured++;
     if(brk && OFF[brk]){ MISSED[brk]++; return false; }
     inSys++; spawn(pos,'dash'); ripple(pos.x,.05,pos.z,.7);
     /* one full 1-2-3 pass per event; a new event never restarts a pass that is still running */
-    if(tourOn&&flowAge<0){ flowAge=0; var f1=document.querySelector('.tour-flow span'); if(f1) f1.textContent=(stage===1)?'1 \u00b7 Reader captures tag':'1 \u00b7 Device captures scan'; }
+    if(tourOn&&flowAge<0){ flowAge=0; var f1=document.querySelector('.tour-flow span'); if(f1) f1.textContent=(stage===SUP)?'1 \u00b7 Reader captures tag':'1 \u00b7 Device captures scan'; }
     pushLog(msg); return true;
   }
   function pid(){ return String(400+((Math.random()*60)|0)).padStart(4,'0'); }
@@ -1169,9 +1165,9 @@ function initWorld(){
   ZK.forEach(function(k){ var el=document.createElement('button'); el.type='button'; el.className='zlabel'; el.dataset.zone=k;
     el.innerHTML='<i></i><span>'+ZNAME[k]+'</span><em></em>'; el.addEventListener('click',function(){ if(tourOn) stopTour(); showZone(k); focus(k); $('now').hidden=true; });
     labelHost.appendChild(el); labelEls[k]=el; });
-  var HWL=[{k:'wb',a:new V3(11.3,1.75,-4.35),s:0,f:'admit'},{k:'sso',a:new V3(BADGE.x,1.7,BADGE.z),s:0,f:'station'},{k:'kiosk',a:new V3(KIOSK.x,1.85,KIOSK.z),s:0,f:'door'},
-           {k:'door',a:new V3(DR.room.x,2.95,DZ),s:1,f:'door'},{k:'tag',a:new V3(-14.2,2.3,-5.0),s:1,f:'supply'},
-           {k:'tray',a:new V3(TRAY.x,1.85,TRAY.z),s:2,f:'pharm'},{k:'lbl',a:new V3(-7.0,1.6,-4.6),s:2,f:'pharm'}], hwEls={};
+  var HWL=[{k:'wb',a:new V3(11.3,1.75,-4.35),s:CLIN,f:'admit'},{k:'sso',a:new V3(BADGE.x,1.7,BADGE.z),s:CLIN,f:'station'},{k:'kiosk',a:new V3(KIOSK.x,1.85,KIOSK.z),s:CLIN,f:'door'},
+           {k:'door',a:new V3(DR.room.x,2.95,DZ),s:SUP,f:'door'},{k:'tag',a:new V3(-14.2,2.3,-5.0),s:SUP,f:'supply'},
+           {k:'tray',a:new V3(TRAY.x,1.85,TRAY.z),s:SUP,f:'pharm'},{k:'lbl',a:new V3(-7.0,1.6,-4.6),s:SUP,f:'pharm'}], hwEls={};
   HWL.forEach(function(h){ var el=document.createElement('button'); el.type='button'; el.className='zlabel hw'; el.dataset.reader=h.k;
     el.innerHTML='<i></i><span>'+HW[h.k].label+'</span><em>See device</em>';
     el.addEventListener('click',function(){ if(tourOn) stopTour(); showHW(h.k); focus(h.f); });
@@ -1182,7 +1178,7 @@ function initWorld(){
 
   /* ---------- camera focus ---------- */
   window.__hcFly=function(x,y,z,zoom){ flyTo([x,y,z],zoom,.3); };
-  var STAGECAM=[{t:[7.5,1,-3.2],z:2.0},{t:[-7.5,1,-2.8],z:1.42},{t:[-3.2,1,-4.2],z:1.95}];
+  var STAGECAM=[{t:[-9.5,1,-2.9],z:1.5},{t:[6.2,1,-3.0],z:1.62}];
   var FOCUS={all:{t:[-1,1,-2.3],z:1.02}, admit:{t:[12.6,1,-4.4],z:2.5}, room:{t:[1.8,1,-5.2],z:2.3}, pharm:{t:[-8.6,1,-4.9],z:2.5}, supply:{t:[-17.4,1,-4.8],z:2.3}, hall:{t:[1.5,1,1.2],z:1.8},
              roomHero:{t:[BED.x+.5,1.0,BED.z],z:3.6,p:1.08,a:.8}, station:{t:[2.9,1.1,2.1],z:3.2,p:1.05,a:.7}, door:{t:[DR.room.x-1.5,1.2,DZ+.6],z:2.3}};
   var tween=null;
@@ -1196,7 +1192,7 @@ function initWorld(){
   }
   function ease(t){ return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2; }
   function backOut(t){ var c1=1.4,c3=c1+1; return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2); }
-  var lv=[1,0,0], runTok=0, moveTok=-1;
+  var lv=[1,0], runTok=0, moveTok=-1;
   function onStage(i,fromTour){
     refreshLabels(); drawScreen(); runTok++;
     if(!fromTour){ userMoved=false; focus('stage'); }
@@ -1245,7 +1241,7 @@ function initWorld(){
     /* doorway reads: the pump crosses the reader line */
     var pz=movePump.g.position.z;
     if((trPrevZ-DZ)*(pz-DZ)<0){ var dr=Math.abs(x-DR.supply.x)<1?DR.supply:DR.room, where=dr===DR.supply?'Equipment room door':'Patient room 204 door';
-      trPos.set(dr.x,1.1,DZ); if(emit('door',1,trPos,'Pump 0417 · last seen · '+where)){ dr.pulse=1; flash(movePump.body); ripple(dr.x,.05,DZ,1.4); } }
+      trPos.set(dr.x,1.1,DZ); if(emit('door',SUP,trPos,'Pump 0417 · last seen · '+where)){ dr.pulse=1; flash(movePump.body); ripple(dr.x,.05,DZ,1.4); } }
     trPrevZ=pz;
   }
   function tick(now){
@@ -1260,53 +1256,53 @@ function initWorld(){
       if(tourAuto && performance.now()-lastInteract>2500){ tourT+=dt; $('card-prog').style.width=Math.min(100,tourT/TOUR[tourIdx].d*100)+'%'; if(tourT>TOUR[tourIdx].d) nextStep(true); }
     } else { idleT+=dt; if(KIOSK && idleT>60){ idleT=0; if(stage!==0) setStage(0,false); startTour(true); } }
     var k=1-Math.pow(.002,dt), slow=REDUCED?.45:1;
-    for(var s=0;s<3;s++) lv[s]+=((stage===s?1:0)-lv[s])*k;
+    for(var s=0;s<2;s++) lv[s]+=((stage===s?1:0)-lv[s])*k;
 
     /* zone overlays */
     Object.keys(zoneFx).forEach(function(z){ var st=zst(z), f=zoneFx[z]; f.o+=(TINT[st]-f.o)*k; f.b+=(BORD[st]-f.b)*k; f.om.opacity=f.o; f.om.color.copy(COL.red);
       f.bm.opacity=f.b*(.7+.3*Math.sin(clock*2)); f.bm.color.copy(st==='offline'?COL.red:COL.azure); });
 
-    /* PEOPLE: admission wristband, badge tap */
-    tAdmit-=dt; if(tAdmit<=0){ tAdmit=5.2+Math.random()*1.5; if(emit(null,0,WBP,'Wristband printed · barcode issued at admission')){ flash(wbPrinter); flash(wbStrip); wbGlow=1; } }
+    /* CLINICAL: admission wristband, badge tap */
+    tAdmit-=dt; if(tAdmit<=0){ tAdmit=5.2+Math.random()*1.5; if(emit(null,CLIN,WBP,'Wristband printed · barcode issued at admission')){ flash(wbPrinter); flash(wbStrip); wbGlow=1; } }
     wbStrip.position.z=-3.98+.06*Math.max(0,wbGlow); wbGlow=Math.max(0,wbGlow-dt*.6);
-    tBadge-=dt; if(tBadge<=0){ tBadge=5.8+Math.random()*2; if(emit('sso',0,BADGE,'Badge tap · clinician signed on')) badgeGlow=1; }
-    badgeGlow=Math.max(0,badgeGlow-dt*1.2); badgePadM.opacity=lv[0]*(OFF.sso?0:.18+.1*Math.sin(clock*3)+badgeGlow*.6);
+    tBadge-=dt; if(tBadge<=0){ tBadge=5.8+Math.random()*2; if(emit('sso',CLIN,BADGE,'Badge tap · clinician signed on')) badgeGlow=1; }
+    badgeGlow=Math.max(0,badgeGlow-dt*1.2); badgePadM.opacity=lv[CLIN]*(OFF.sso?0:.18+.1*Math.sin(clock*3)+badgeGlow*.6);
     SN.armR.g.rotation.x=-.9-badgeGlow*.5+Math.sin(clock*1.7)*.05; SN.head.rotation.y=Math.sin(clock*.5)*.3;
 
-    /* PEOPLE and PILLS: the bedside scan */
-    var bedOn=(stage===0&&!OFF.wrist)||(stage===2&&!OFF.bcma);
+    /* CLINICAL: the bedside scan. Wristband first, then the medication, with the same handheld */
+    var bedOn=stage===CLIN&&!(bedStep===0?OFF.wrist:OFF.bcma);
     tBed-=dt; if(tBed<=0){
-      if(stage===0){ tBed=4.2; if(emit('wrist',0,WRIST,'Wristband scan · patient confirmed against the record')) wbMat.emissiveIntensity=2.2; }
-      else if(stage===2){ if(bedStep===0){ bedStep=1; tBed=1.3; if(!OFF.bcma){ wbMat.emissiveIntensity=2.2; ripple(WRIST.x,.05,WRIST.z,.5); } }
-        else { bedStep=0; tBed=3.6; medBox.getWorldPosition(tmpV); if(emit('bcma',2,tmpV.clone(),'Medication scan · matches the active order')) flash(medBox); } }
+      if(stage===CLIN){
+        if(bedStep===0){ bedStep=1; tBed=1.7; if(emit('wrist',CLIN,WRIST,'Wristband scan \u00b7 patient confirmed against the record')) wbMat.emissiveIntensity=2.2; }
+        else { bedStep=0; tBed=3.4; medBox.getWorldPosition(tmpV); if(emit('bcma',CLIN,tmpV.clone(),'Medication scan \u00b7 matches the active order')) flash(medBox); } }
       else tBed=1; }
     wbMat.emissiveIntensity=Math.max(0,wbMat.emissiveIntensity-dt*2.2);
-    var aim=(stage===2&&bedStep===0&&tBed<1.3)?-.95:-1.25; NU.armR.g.rotation.x+=((aim+Math.sin(clock*1.3)*.04)-NU.armR.g.rotation.x)*Math.min(1,dt*5);
-    NU.armL.g.rotation.x+=(((stage===2)?-1.05:-.3)-NU.armL.g.rotation.x)*Math.min(1,dt*4); medBox.visible=stage===2;
+    var aim=(stage===CLIN&&bedStep===1)?-.95:-1.25; NU.armR.g.rotation.x+=((aim+Math.sin(clock*1.3)*.04)-NU.armR.g.rotation.x)*Math.min(1,dt*5);
+    NU.armL.g.rotation.x+=(((stage===CLIN)?-1.05:-.3)-NU.armL.g.rotation.x)*Math.min(1,dt*4); medBox.visible=stage===CLIN;
     NUcone.a.visible=NUcone.b.visible=bedOn; NUcone.a.material.opacity=.3+.08*Math.sin(clock*9); waves(NUcone,dt*slow,bedOn);
     NU.head.rotation.y=Math.sin(clock*.4)*.15;
 
-    /* PUMPS: storage read, doorway reads, bedside pump, the pump left in the corridor */
+    /* SUPPLY: storage read, doorway reads, bedside pump, the pump left in the corridor */
     stepTransporter(dt,slow);
-    tStore-=dt; if(tStore<=0){ tStore=2.6+Math.random(); var pp=parked[(Math.random()*parked.length)|0]; pp.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('store',1,tmpV.clone(),'Pump '+pid()+' · available · Equipment room')){ flash(pp.body); } }
-    tBedPump-=dt; if(tBedPump<=0){ tBedPump=7; bedPump.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('door',1,tmpV.clone(),'Pump 0412 · in use · Patient room 204')) flash(bedPump.body); }
-    tStray-=dt; if(tStray<=0){ tStray=9; strayPump.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('door',1,tmpV.clone(),'Pump 0388 · last seen · East corridor')) flash(strayPump.body); }
-    var tagI=.2+lv[1]*(.9+.5*Math.sin(clock*4));
+    tStore-=dt; if(tStore<=0){ tStore=2.6+Math.random(); var pp=parked[(Math.random()*parked.length)|0]; pp.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('store',SUP,tmpV.clone(),'Pump '+pid()+' · available · Equipment room')){ flash(pp.body); } }
+    tBedPump-=dt; if(tBedPump<=0){ tBedPump=7; bedPump.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('door',SUP,tmpV.clone(),'Pump 0412 · in use · Patient room 204')) flash(bedPump.body); }
+    tStray-=dt; if(tStray<=0){ tStray=9; strayPump.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('door',SUP,tmpV.clone(),'Pump 0388 · last seen · East corridor')) flash(strayPump.body); }
+    var tagI=.2+lv[SUP]*(.9+.5*Math.sin(clock*4));
     parked.forEach(function(p){ p.tag.material.emissiveIntensity=tagI; }); [movePump,bedPump,strayPump].forEach(function(p){ p.tag.material.emissiveIntensity=tagI; });
-    ['supply','room'].forEach(function(d){ var r=DR[d]; r.pulse=Math.max(0,r.pulse-dt*1.6); r.fm.opacity=OFF.door?0:lv[1]*(.05+.03*Math.sin(clock*4)+r.pulse*.3); });
-    haloMat.opacity=lv[1]*(.3+.14*Math.sin(clock*2.4)); domeMat.opacity=lv[1]*(.028+.012*Math.sin(clock*2.2));
+    ['supply','room'].forEach(function(d){ var r=DR[d]; r.pulse=Math.max(0,r.pulse-dt*1.6); r.fm.opacity=OFF.door?0:lv[SUP]*(.05+.03*Math.sin(clock*4)+r.pulse*.3); });
+    haloMat.opacity=lv[SUP]*(.3+.14*Math.sin(clock*2.4)); domeMat.opacity=lv[SUP]*(.028+.012*Math.sin(clock*2.2));
     /* supply tech sweeps the bins */
     if(STpause>0){ STpause-=dt; animWalk(ST,dt,0,0); } else { STx+=STdir*dt*.45*slow; if(STx>-15.2){STx=-15.2;STdir=-1;STpause=1.2;} if(STx<-20.8){STx=-20.8;STdir=1;STpause=1.2;} animWalk(ST,dt,7*slow,.22); }
     ST.g.position.set(STx,0,-6.45); ST.armR.g.rotation.x=-1.4+Math.sin(clock*1.2*slow)*.35;
-    var stOn=stage===1; STcone.a.visible=STcone.b.visible=stOn; STcone.a.material.opacity=.26+.06*Math.sin(clock*9); waves(STcone,dt*slow,stOn);
+    var stOn=stage===SUP; STcone.a.visible=STcone.b.visible=stOn; STcone.a.material.opacity=.26+.06*Math.sin(clock*9); waves(STcone,dt*slow,stOn);
     tBin-=dt; if(stOn && tBin<=0){ tBin=.35; var best=-1, bd=9; for(var bi=0;bi<binList.length;bi++){ var d2=Math.abs(binList[bi].x-STx)+Math.random()*.6; if(d2<bd){ bd=d2; best=bi; } }
-      if(best>=0 && bd<.7){ flashInst(bins,best); if(Math.random()<.25){ var b0=binList[best]; tmpV.set(b0.x,b0.y,b0.z); emit(null,1,tmpV.clone(),'Supply bin scanned · count updated'); } } }
+      if(best>=0 && bd<.7){ flashInst(bins,best); if(Math.random()<.25){ var b0=binList[best]; tmpV.set(b0.x,b0.y,b0.z); emit(null,SUP,tmpV.clone(),'Supply bin scanned · count updated'); } } }
 
-    /* PILLS: pharmacy tray read and label print */
-    tTray-=dt; if(tTray<=0){ tTray=4.6+Math.random(); trayN++; if(emit('tray',2,TRAY,trayN%3===0?'Tray read · 1 item flagged for restock':'Tray read · kit complete')){ trayItems.forEach(flash); trayGlow=1;
+    /* SUPPLY: pharmacy tray read and label print */
+    tTray-=dt; if(tTray<=0){ tTray=4.6+Math.random(); trayN++; if(emit('tray',SUP,TRAY,trayN%3===0?'Tray read · 1 item flagged for restock':'Tray read · kit complete')){ trayItems.forEach(flash); trayGlow=1;
         for(var mi2=0;mi2<5;mi2++) flashInst(meds,(Math.random()*medList.length)|0); } }
-    trayGlow=Math.max(0,trayGlow-dt*1.1); trayFieldM.opacity=OFF.tray?0:lv[2]*(.07+.04*Math.sin(clock*4)+trayGlow*.3);
-    tLbl-=dt; if(tLbl<=0){ tLbl=7+Math.random()*2; lblPrinter.getWorldPosition(tmpV); if(emit(null,2,tmpV.clone(),'Medication label printed')) flash(lblPrinter); }
+    trayGlow=Math.max(0,trayGlow-dt*1.1); trayFieldM.opacity=OFF.tray?0:lv[SUP]*(.07+.04*Math.sin(clock*4)+trayGlow*.3);
+    tLbl-=dt; if(tLbl<=0){ tLbl=7+Math.random()*2; lblPrinter.getWorldPosition(tmpV); if(emit(null,SUP,tmpV.clone(),'Medication label printed')) flash(lblPrinter); }
     PH.armR.g.rotation.x=-.8+Math.sin(clock*1.6)*.12-trayGlow*.3; PH.head.rotation.y=Math.sin(clock*.45)*.25;
     CL.armR.g.rotation.x=-.7+Math.sin(clock*2.1)*.08; VI.head.rotation.y=Math.sin(clock*.5)*.3; VI.body.position.y=Math.sin(clock*1.2)*.006;
 
@@ -1343,7 +1339,7 @@ function initWorld(){
     HWL.forEach(function(h){ var el=hwEls[h.k]; if(stage!==h.s || getZ()<1.05*fit()){ el.style.display='none'; } else proj(h.a,el); });
     drawLink();
     NU.head.getWorldPosition(headW); headW.y+=.3;
-    if(stage!==1 && getZ()>=1.05*fit()){ hh.hidden=false; hh.setAttribute('data-s','sync'); if(!hh._t){ hh.innerHTML='Clinical handheld<u>See devices</u>'; hh._t=1; } proj(headW,hh); } else hh.hidden=true;
+    if(stage===CLIN && getZ()>=1.05*fit()){ hh.hidden=false; hh.setAttribute('data-s','sync'); if(!hh._t){ hh.innerHTML='Clinical handheld<u>See devices</u>'; hh._t=1; } proj(headW,hh); } else hh.hidden=true;
 
     $('hud-cap').textContent=fmt(captured); $('hud-sys').textContent=fmt(inSysShown);
     requestAnimationFrame(tick);

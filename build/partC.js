@@ -322,16 +322,17 @@ function initWorld(){
 //@@ 1470-1486
 
   /* ---------- events ---------- */
+  var SUP=0, CLIN=1;   /* the two sides of the unit: supply chain (RFID) and clinical floor (mobility) */
   var flowAge=-1;
   function resetTourEvents(){ flowAge=-1; pkts.forEach(function(p){p.live=false;p.o.visible=false;}); ripples.forEach(function(r){r.t=1;r.o.visible=false;}); }
-  /* one simulated scan or read. brk = the scan point that can be switched off; st = the workflow it belongs to */
+  /* one simulated scan or read. brk = the scan point that can be switched off; st = the side it belongs to (SUP or CLIN) */
   function emit(brk,st,pos,msg){
     if(stage!==st) return false;
     captured++;
     if(brk && OFF[brk]){ MISSED[brk]++; return false; }
     inSys++; spawn(pos,'dash'); ripple(pos.x,.05,pos.z,.7);
     /* one full 1-2-3 pass per event; a new event never restarts a pass that is still running */
-    if(tourOn&&flowAge<0){ flowAge=0; var f1=document.querySelector('.tour-flow span'); if(f1) f1.textContent=(stage===1)?'1 \u00b7 Reader captures tag':'1 \u00b7 Device captures scan'; }
+    if(tourOn&&flowAge<0){ flowAge=0; var f1=document.querySelector('.tour-flow span'); if(f1) f1.textContent=(stage===SUP)?'1 \u00b7 Reader captures tag':'1 \u00b7 Device captures scan'; }
     pushLog(msg); return true;
   }
   function pid(){ return String(400+((Math.random()*60)|0)).padStart(4,'0'); }
@@ -342,9 +343,9 @@ function initWorld(){
   ZK.forEach(function(k){ var el=document.createElement('button'); el.type='button'; el.className='zlabel'; el.dataset.zone=k;
     el.innerHTML='<i></i><span>'+ZNAME[k]+'</span><em></em>'; el.addEventListener('click',function(){ if(tourOn) stopTour(); showZone(k); focus(k); $('now').hidden=true; });
     labelHost.appendChild(el); labelEls[k]=el; });
-  var HWL=[{k:'wb',a:new V3(11.3,1.75,-4.35),s:0,f:'admit'},{k:'sso',a:new V3(BADGE.x,1.7,BADGE.z),s:0,f:'station'},{k:'kiosk',a:new V3(KIOSK.x,1.85,KIOSK.z),s:0,f:'door'},
-           {k:'door',a:new V3(DR.room.x,2.95,DZ),s:1,f:'door'},{k:'tag',a:new V3(-13.75,2.3,-5.0),s:1,f:'supply'},
-           {k:'tray',a:new V3(TRAY.x,1.85,TRAY.z),s:2,f:'pharm'},{k:'lbl',a:new V3(-7.0,1.6,-4.6),s:2,f:'pharm'}], hwEls={};
+  var HWL=[{k:'wb',a:new V3(11.3,1.75,-4.35),s:CLIN,f:'admit'},{k:'sso',a:new V3(BADGE.x,1.7,BADGE.z),s:CLIN,f:'station'},{k:'kiosk',a:new V3(KIOSK.x,1.85,KIOSK.z),s:CLIN,f:'door'},
+           {k:'door',a:new V3(DR.room.x,2.95,DZ),s:SUP,f:'door'},{k:'tag',a:new V3(-13.75,2.3,-5.0),s:SUP,f:'supply'},
+           {k:'tray',a:new V3(TRAY.x,1.85,TRAY.z),s:SUP,f:'pharm'},{k:'lbl',a:new V3(-7.0,1.6,-4.6),s:SUP,f:'pharm'}], hwEls={};
   HWL.forEach(function(h){ var el=document.createElement('button'); el.type='button'; el.className='zlabel hw'; el.dataset.reader=h.k;
     el.innerHTML='<i></i><span>'+HW[h.k].label+'</span><em>See device</em>';
     el.addEventListener('click',function(){ if(tourOn) stopTour(); showHW(h.k); focus(h.f); });
@@ -355,7 +356,7 @@ function initWorld(){
 
   /* ---------- camera focus ---------- */
   window.__hcFly=function(x,y,z,zoom){ flyTo([x,y,z],zoom,.3); };
-  var STAGECAM=[{t:[7.5,1,-3.2],z:2.0},{t:[-7.5,1,-2.8],z:1.42},{t:[-3.2,1,-4.2],z:1.95}];
+  var STAGECAM=[{t:[-9.5,1,-2.9],z:1.5},{t:[6.2,1,-3.0],z:1.62}];
   var FOCUS={all:{t:[-1,1,-2.3],z:1.02}, admit:{t:[12.6,1,-4.4],z:2.5}, room:{t:[1.8,1,-5.2],z:2.3}, pharm:{t:[-8.6,1,-4.9],z:2.5}, supply:{t:[-17.4,1,-4.8],z:2.3}, hall:{t:[1.5,1,1.2],z:1.8},
              roomHero:{t:[BED.x+.5,1.0,BED.z],z:3.6,p:1.08,a:.8}, station:{t:[2.9,1.1,2.1],z:3.2,p:1.05,a:.7}, door:{t:[DR.room.x-1.5,1.2,DZ+.6],z:2.3}};
 //@@ 1628-1631
@@ -366,7 +367,7 @@ function initWorld(){
   }
 //@@ 1637-1638
 
-  var lv=[1,0,0], runTok=0, moveTok=-1;
+  var lv=[1,0], runTok=0, moveTok=-1;
   function onStage(i,fromTour){
     refreshLabels(); drawScreen(); runTok++;
     if(!fromTour){ userMoved=false; focus('stage'); }
@@ -399,7 +400,7 @@ function initWorld(){
     /* doorway reads: the pump crosses the reader line */
     var pz=movePump.g.position.z;
     if((trPrevZ-DZ)*(pz-DZ)<0){ var dr=Math.abs(x-DR.supply.x)<1?DR.supply:DR.room, where=dr===DR.supply?'Equipment room door':'Patient room 204 door';
-      trPos.set(dr.x,1.1,DZ); if(emit('door',1,trPos,'Pump 0417 · last seen · '+where)){ dr.pulse=1; flash(movePump.body); ripple(dr.x,.05,DZ,1.4); } }
+      trPos.set(dr.x,1.1,DZ); if(emit('door',SUP,trPos,'Pump 0417 · last seen · '+where)){ dr.pulse=1; flash(movePump.body); ripple(dr.x,.05,DZ,1.4); } }
     trPrevZ=pz;
   }
   function tick(now){
@@ -414,53 +415,53 @@ function initWorld(){
       if(tourAuto && performance.now()-lastInteract>2500){ tourT+=dt; $('card-prog').style.width=Math.min(100,tourT/TOUR[tourIdx].d*100)+'%'; if(tourT>TOUR[tourIdx].d) nextStep(true); }
     } else { idleT+=dt; if(KIOSK && idleT>60){ idleT=0; if(stage!==0) setStage(0,false); startTour(true); } }
     var k=1-Math.pow(.002,dt), slow=REDUCED?.45:1;
-    for(var s=0;s<3;s++) lv[s]+=((stage===s?1:0)-lv[s])*k;
+    for(var s=0;s<2;s++) lv[s]+=((stage===s?1:0)-lv[s])*k;
 
     /* zone overlays */
     Object.keys(zoneFx).forEach(function(z){ var st=zst(z), f=zoneFx[z]; f.o+=(TINT[st]-f.o)*k; f.b+=(BORD[st]-f.b)*k; f.om.opacity=f.o; f.om.color.copy(COL.red);
       f.bm.opacity=f.b*(.7+.3*Math.sin(clock*2)); f.bm.color.copy(st==='offline'?COL.red:COL.azure); });
 
-    /* PEOPLE: admission wristband, badge tap */
-    tAdmit-=dt; if(tAdmit<=0){ tAdmit=5.2+Math.random()*1.5; if(emit(null,0,WBP,'Wristband printed · barcode issued at admission')){ flash(wbPrinter); flash(wbStrip); wbGlow=1; } }
+    /* CLINICAL: admission wristband, badge tap */
+    tAdmit-=dt; if(tAdmit<=0){ tAdmit=5.2+Math.random()*1.5; if(emit(null,CLIN,WBP,'Wristband printed · barcode issued at admission')){ flash(wbPrinter); flash(wbStrip); wbGlow=1; } }
     wbStrip.position.z=-3.98+.06*Math.max(0,wbGlow); wbGlow=Math.max(0,wbGlow-dt*.6);
-    tBadge-=dt; if(tBadge<=0){ tBadge=5.8+Math.random()*2; if(emit('sso',0,BADGE,'Badge tap · clinician signed on')) badgeGlow=1; }
-    badgeGlow=Math.max(0,badgeGlow-dt*1.2); badgePadM.opacity=lv[0]*(OFF.sso?0:.18+.1*Math.sin(clock*3)+badgeGlow*.6);
+    tBadge-=dt; if(tBadge<=0){ tBadge=5.8+Math.random()*2; if(emit('sso',CLIN,BADGE,'Badge tap · clinician signed on')) badgeGlow=1; }
+    badgeGlow=Math.max(0,badgeGlow-dt*1.2); badgePadM.opacity=lv[CLIN]*(OFF.sso?0:.18+.1*Math.sin(clock*3)+badgeGlow*.6);
     SN.armR.g.rotation.x=-.9-badgeGlow*.5+Math.sin(clock*1.7)*.05; SN.head.rotation.y=Math.sin(clock*.5)*.3;
 
-    /* PEOPLE and PILLS: the bedside scan */
-    var bedOn=(stage===0&&!OFF.wrist)||(stage===2&&!OFF.bcma);
+    /* CLINICAL: the bedside scan. Wristband first, then the medication, with the same handheld */
+    var bedOn=stage===CLIN&&!(bedStep===0?OFF.wrist:OFF.bcma);
     tBed-=dt; if(tBed<=0){
-      if(stage===0){ tBed=4.2; if(emit('wrist',0,WRIST,'Wristband scan · patient confirmed against the record')) wbMat.emissiveIntensity=2.2; }
-      else if(stage===2){ if(bedStep===0){ bedStep=1; tBed=1.3; if(!OFF.bcma){ wbMat.emissiveIntensity=2.2; ripple(WRIST.x,.05,WRIST.z,.5); } }
-        else { bedStep=0; tBed=3.6; medBox.getWorldPosition(tmpV); if(emit('bcma',2,tmpV.clone(),'Medication scan · matches the active order')) flash(medBox); } }
+      if(stage===CLIN){
+        if(bedStep===0){ bedStep=1; tBed=1.7; if(emit('wrist',CLIN,WRIST,'Wristband scan \u00b7 patient confirmed against the record')) wbMat.emissiveIntensity=2.2; }
+        else { bedStep=0; tBed=3.4; medBox.getWorldPosition(tmpV); if(emit('bcma',CLIN,tmpV.clone(),'Medication scan \u00b7 matches the active order')) flash(medBox); } }
       else tBed=1; }
     wbMat.emissiveIntensity=Math.max(0,wbMat.emissiveIntensity-dt*2.2);
-    var aim=(stage===2&&bedStep===0&&tBed<1.3)?-.95:-1.25; NU.armR.g.rotation.x+=((aim+Math.sin(clock*1.3)*.04)-NU.armR.g.rotation.x)*Math.min(1,dt*5);
-    NU.armL.g.rotation.x+=(((stage===2)?-1.05:-.3)-NU.armL.g.rotation.x)*Math.min(1,dt*4); medBox.visible=stage===2;
+    var aim=(stage===CLIN&&bedStep===1)?-.95:-1.25; NU.armR.g.rotation.x+=((aim+Math.sin(clock*1.3)*.04)-NU.armR.g.rotation.x)*Math.min(1,dt*5);
+    NU.armL.g.rotation.x+=(((stage===CLIN)?-1.05:-.3)-NU.armL.g.rotation.x)*Math.min(1,dt*4); medBox.visible=stage===CLIN;
     NUcone.a.visible=NUcone.b.visible=bedOn; NUcone.a.material.opacity=.3+.08*Math.sin(clock*9); waves(NUcone,dt*slow,bedOn);
     NU.head.rotation.y=Math.sin(clock*.4)*.15;
 
-    /* PUMPS: storage read, doorway reads, bedside pump, the pump left in the corridor */
+    /* SUPPLY: storage read, doorway reads, bedside pump, the pump left in the corridor */
     stepTransporter(dt,slow);
-    tStore-=dt; if(tStore<=0){ tStore=2.6+Math.random(); var pp=parked[(Math.random()*parked.length)|0]; pp.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('store',1,tmpV.clone(),'Pump '+pid()+' · available · Equipment room')){ flash(pp.body); } }
-    tBedPump-=dt; if(tBedPump<=0){ tBedPump=7; bedPump.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('door',1,tmpV.clone(),'Pump 0412 · in use · Patient room 204')) flash(bedPump.body); }
-    tStray-=dt; if(tStray<=0){ tStray=9; strayPump.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('door',1,tmpV.clone(),'Pump 0388 · last seen · East corridor')) flash(strayPump.body); }
-    var tagI=.2+lv[1]*(.9+.5*Math.sin(clock*4));
+    tStore-=dt; if(tStore<=0){ tStore=2.6+Math.random(); var pp=parked[(Math.random()*parked.length)|0]; pp.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('store',SUP,tmpV.clone(),'Pump '+pid()+' · available · Equipment room')){ flash(pp.body); } }
+    tBedPump-=dt; if(tBedPump<=0){ tBedPump=7; bedPump.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('door',SUP,tmpV.clone(),'Pump 0412 · in use · Patient room 204')) flash(bedPump.body); }
+    tStray-=dt; if(tStray<=0){ tStray=9; strayPump.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('door',SUP,tmpV.clone(),'Pump 0388 · last seen · East corridor')) flash(strayPump.body); }
+    var tagI=.2+lv[SUP]*(.9+.5*Math.sin(clock*4));
     parked.forEach(function(p){ p.tag.material.emissiveIntensity=tagI; }); [movePump,bedPump,strayPump].forEach(function(p){ p.tag.material.emissiveIntensity=tagI; });
-    ['supply','room'].forEach(function(d){ var r=DR[d]; r.pulse=Math.max(0,r.pulse-dt*1.6); r.fm.opacity=OFF.door?0:lv[1]*(.05+.03*Math.sin(clock*4)+r.pulse*.3); });
-    haloMat.opacity=lv[1]*(.3+.14*Math.sin(clock*2.4)); domeMat.opacity=lv[1]*(.028+.012*Math.sin(clock*2.2));
+    ['supply','room'].forEach(function(d){ var r=DR[d]; r.pulse=Math.max(0,r.pulse-dt*1.6); r.fm.opacity=OFF.door?0:lv[SUP]*(.05+.03*Math.sin(clock*4)+r.pulse*.3); });
+    haloMat.opacity=lv[SUP]*(.3+.14*Math.sin(clock*2.4)); domeMat.opacity=lv[SUP]*(.028+.012*Math.sin(clock*2.2));
     /* supply tech sweeps the bins */
     if(STpause>0){ STpause-=dt; animWalk(ST,dt,0,0); } else { STx+=STdir*dt*.45*slow; if(STx>-15.2){STx=-15.2;STdir=-1;STpause=1.2;} if(STx<-20.8){STx=-20.8;STdir=1;STpause=1.2;} animWalk(ST,dt,7*slow,.22); }
     ST.g.position.set(STx,0,-6.45); ST.armR.g.rotation.x=-1.4+Math.sin(clock*1.2*slow)*.35;
-    var stOn=stage===1; STcone.a.visible=STcone.b.visible=stOn; STcone.a.material.opacity=.26+.06*Math.sin(clock*9); waves(STcone,dt*slow,stOn);
+    var stOn=stage===SUP; STcone.a.visible=STcone.b.visible=stOn; STcone.a.material.opacity=.26+.06*Math.sin(clock*9); waves(STcone,dt*slow,stOn);
     tBin-=dt; if(stOn && tBin<=0){ tBin=.35; var best=-1, bd=9; for(var bi=0;bi<binList.length;bi++){ var d2=Math.abs(binList[bi].x-STx)+Math.random()*.6; if(d2<bd){ bd=d2; best=bi; } }
-      if(best>=0 && bd<.7){ flashInst(bins,best); if(Math.random()<.25){ var b0=binList[best]; tmpV.set(b0.x,b0.y,b0.z); emit(null,1,tmpV.clone(),'Supply bin scanned · count updated'); } } }
+      if(best>=0 && bd<.7){ flashInst(bins,best); if(Math.random()<.25){ var b0=binList[best]; tmpV.set(b0.x,b0.y,b0.z); emit(null,SUP,tmpV.clone(),'Supply bin scanned · count updated'); } } }
 
-    /* PILLS: pharmacy tray read and label print */
-    tTray-=dt; if(tTray<=0){ tTray=4.6+Math.random(); trayN++; if(emit('tray',2,TRAY,trayN%3===0?'Tray read · 1 item flagged for restock':'Tray read · kit complete')){ trayItems.forEach(flash); trayGlow=1;
+    /* SUPPLY: pharmacy tray read and label print */
+    tTray-=dt; if(tTray<=0){ tTray=4.6+Math.random(); trayN++; if(emit('tray',SUP,TRAY,trayN%3===0?'Tray read · 1 item flagged for restock':'Tray read · kit complete')){ trayItems.forEach(flash); trayGlow=1;
         for(var mi2=0;mi2<5;mi2++) flashInst(meds,(Math.random()*medList.length)|0); } }
-    trayGlow=Math.max(0,trayGlow-dt*1.1); trayFieldM.opacity=OFF.tray?0:lv[2]*(.07+.04*Math.sin(clock*4)+trayGlow*.3);
-    tLbl-=dt; if(tLbl<=0){ tLbl=7+Math.random()*2; lblPrinter.getWorldPosition(tmpV); if(emit(null,2,tmpV.clone(),'Medication label printed')) flash(lblPrinter); }
+    trayGlow=Math.max(0,trayGlow-dt*1.1); trayFieldM.opacity=OFF.tray?0:lv[SUP]*(.07+.04*Math.sin(clock*4)+trayGlow*.3);
+    tLbl-=dt; if(tLbl<=0){ tLbl=7+Math.random()*2; lblPrinter.getWorldPosition(tmpV); if(emit(null,SUP,tmpV.clone(),'Medication label printed')) flash(lblPrinter); }
     PH.armR.g.rotation.x=-.8+Math.sin(clock*1.6)*.12-trayGlow*.3; PH.head.rotation.y=Math.sin(clock*.45)*.25;
     CL.armR.g.rotation.x=-.7+Math.sin(clock*2.1)*.08; VI.head.rotation.y=Math.sin(clock*.5)*.3; VI.body.position.y=Math.sin(clock*1.2)*.006;
 
@@ -497,7 +498,7 @@ function initWorld(){
     HWL.forEach(function(h){ var el=hwEls[h.k]; if(stage!==h.s || getZ()<1.05*fit()){ el.style.display='none'; } else proj(h.a,el); });
     drawLink();
     NU.head.getWorldPosition(headW); headW.y+=.3;
-    if(stage!==1 && getZ()>=1.05*fit()){ hh.hidden=false; hh.setAttribute('data-s','sync'); if(!hh._t){ hh.innerHTML='Clinical handheld<u>See devices</u>'; hh._t=1; } proj(headW,hh); } else hh.hidden=true;
+    if(stage===CLIN && getZ()>=1.05*fit()){ hh.hidden=false; hh.setAttribute('data-s','sync'); if(!hh._t){ hh.innerHTML='Clinical handheld<u>See devices</u>'; hh._t=1; } proj(headW,hh); } else hh.hidden=true;
 
     $('hud-cap').textContent=fmt(captured); $('hud-sys').textContent=fmt(inSysShown);
     requestAnimationFrame(tick);
