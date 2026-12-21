@@ -942,7 +942,15 @@ function initWorld(){
   /* ---------- admissions ---------- */
   add(rbx(4.8,1.05,.8,.03),M.counter,12.6,.525,-4.4); add(rbx(4.9,.04,.9,.015),M.top,12.6,1.07,-4.4); ao(5.6,1.6,12.6,-4.4,.5);
   monitor(13.3,1.09,-4.55,Math.PI,ehrTex);
-  var wbPrinter=printer(11.3,1.09,-4.35,0), WBP=new V3(11.3,1.3,-4.35);
+  function wristPrinter(x,y,z){ var g=new THREE.Group(); g.position.set(x,y,z); scene.add(g);
+    add(rbx(.17,.13,.2,.035),std('#f4f4f6',.4),0,.065,0,g);                                   /* white body */
+    add(rbx(.172,.03,.202,.012),std('#2f66d0',.45),0,.118,0,g,true);                            /* blue lid band */
+    add(rbx(.13,.012,.12,.005),std('#e8eaf0',.5),0,.137,-.02,g,true);               /* media cover */
+    var d=new THREE.Mesh(new THREE.PlaneGeometry(.07,.035),glow('#0b1030','#3fb0ff',.8)); d.rotation.x=-Math.PI/2; d.position.set(-.025,.1445,.065); g.add(d);   /* display */
+    add(bx(.11,.006,.012),std('#15171d',.5),0,.128,.098,g,true);                    /* media slot */
+    add(rbx(.02,.05,.012,.004),std('#15171d',.5),.093,.07,0,g,true);                /* belt clip */
+    return flashable(add(bx(.03,.008,.008),ledM.clone(),.055,.143,.075,g,true)); }
+  var wbPrinter=wristPrinter(11.3,1.09,-4.35), WBP=new V3(11.3,1.3,-4.35);
   var wbStrip=flashable(add(bx(.03,.004,.24),std('#ffffff',.5),11.3,1.1,-3.98,null,true));
   [15.4,16.5,17.6].forEach(function(x){ chair(x,-7.3,0); });
   (function(x,z){ var pg=grp(x,z,0); add(cyl(.3,.24,.55,18),M.pot,0,.275,0,pg); [[0,.95,0,.38],[.2,.8,.12,.3],[-.18,.82,-.1,.3],[.05,1.18,.02,.26]].forEach(function(p){ add(new THREE.SphereGeometry(p[3],14,10),M.leaf,p[0],p[1],p[2],pg); }); })(19,-7.1);
@@ -1047,8 +1055,8 @@ function initWorld(){
   var ST=scrubs('supply-tech','#34406b','#7a4b33','#120d0b'); face(ST,0,-1); clinDevice(ST.armR); var STcone=coneMesh(ST.armR,1.3,.5,COL.azure);
   /* admissions clerk and an arriving patient */
   var CL=person({id:'clerk',shirt:'#4a5a86',pants:'#1d1f25',skin:'#f0c7a5',hair:'#3a2a1e',lanyard:true}); CL.g.position.set(12.4,0,-5.3); face(CL,0,1); CL.armR.g.rotation.x=-.7; CL.armL.g.rotation.x=-.7;
-  var PW=person({id:'patient-wait',shirt:'#7a4b3a',pants:'#3a3f4b',skin:'#e0b08c',hair:'#3a2a1e'}); PW.g.position.set(14.5,0,-6.9); face(PW,0,1); PW.seat=[16.5,-7.02,0,-.02];
-  var VI=person({id:'visitor',shirt:'#b65a3c',pants:'#2a2c33',skin:'#6f4630',hair:'#0f0b0a'}); VI.g.position.set(12.0,0,-3.4); face(VI,.1,-1); VI.armR.g.rotation.x=-.5;
+  var PW=person({id:'patient-wait',shirt:'#7a4b3a',pants:'#3a3f4b',skin:'#e0b08c',hair:'#3a2a1e'}); PW.g.position.set(14.5,0,-6.9); face(PW,0,1); PW.seat=[16.5,-7.16,0,-.03];
+  var VI=person({id:'visitor',shirt:'#b65a3c',pants:'#2a2c33',skin:'#6f4630',hair:'#0f0b0a'}); VI.g.position.set(12.35,0,-3.35); face(VI,0,-1); VI.armR.g.rotation.x=-.5;
   /* transporter moving a pump along the corridor */
   var TR=scrubs('transporter','#6b7280','#d8a982','#3a2a1e'); TR.armR.g.rotation.x=-.9; TR.armL.g.rotation.x=-.9;
   var movePump=ivPump(0,0,null,0);
@@ -1092,17 +1100,31 @@ function initWorld(){
   var monBezel=new THREE.Mesh(bx(MON_W+.16,MON_H+.16,.07), std('#0c0d12',.35,.3)); monBezel.position.z=.04; monBezel.castShadow=true; dash.add(monBezel);
   var monGlowMat=new THREE.MeshBasicMaterial({color:COL.azure,transparent:true,opacity:0,toneMapped:false,depthWrite:false});
   var monGlow=new THREE.Mesh(new THREE.PlaneGeometry(MON_W+.5,MON_H+.5),monGlowMat); monGlow.position.z=.003; dash.add(monGlow);
-  var sC=document.createElement('canvas'); sC.width=1024; sC.height=576; var sg=sC.getContext('2d');
-  var sTex=new THREE.CanvasTexture(sC); sTex.colorSpace=THREE.SRGBColorSpace; sTex.anisotropy=maxAniso;
+  /* one canvas per screen: the west screen always belongs to the supply chain side, the admissions screen to the clinical floor */
+  function mkScreen(){ var c=document.createElement('canvas'); c.width=1024; c.height=576; var t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=maxAniso; return {g:c.getContext('2d'),tex:t}; }
+  var SCR=[mkScreen(),mkScreen()], sg=SCR[0].g, sTex=SCR[0].tex;
   var monScreen=new THREE.Mesh(new THREE.PlaneGeometry(MON_W,MON_H), new THREE.MeshBasicMaterial({map:sTex,toneMapped:false}));
   monScreen.position.z=.08; dash.add(monScreen);
+  /* a second screen on the clinical side, so neither side has to look across the whole unit */
+  var dash2=dash.clone(); dash2.position.set(9.5,2.0,-7.93); dash2.rotation.y=0; dash2.scale.setScalar(.84); scene.add(dash2);
+  var monGlowMat2=monGlowMat.clone();
+  dash2.traverse(function(o){ if(!o.isMesh) return; if(o.material===monGlowMat) o.material=monGlowMat2; else if(o.material.map===SCR[0].tex) o.material=new THREE.MeshBasicMaterial({map:SCR[1].tex,toneMapped:false}); });
+  /* the screen for the side you are not on shows what it covers and waits */
+  function drawStandby(i){ var g=SCR[i].g, w=1024, h=576; g.clearRect(0,0,w,h); g.fillStyle='#05061c'; g.fillRect(0,0,w,h); g.fillStyle='#2a2d55'; g.fillRect(0,0,w,8);
+    g.textBaseline='alphabetic'; g.textAlign='left'; g.fillStyle='#6d7095'; g.font='600 30px Inter, sans-serif'; g.fillText(SOR[i].t+'  |  demo',44,66);
+    g.fillStyle='#565a86'; g.font='600 104px termina, Inter, sans-serif'; g.fillText(SOR[i].big,40,200);
+    g.fillStyle='#6d7095'; g.font='400 30px Inter, sans-serif'; g.fillText(SOR[i].sub,44,252);
+    g.fillStyle='#9fa1c4'; g.font='500 34px Inter, sans-serif'; g.fillText('Switch to '+NAMES[i]+' to see this side live',44,420);
+    SCR[i].tex.needsUpdate=true; }
+  function dashNow(){ return stage===CLIN?dash2:dash; }
   function rr2(x,y,w,h,r){ sg.beginPath(); sg.moveTo(x+r,y); sg.arcTo(x+w,y,x+w,y+h,r); sg.arcTo(x+w,y+h,x,y+h,r); sg.arcTo(x,y+h,x,y,r); sg.arcTo(x,y,x+w,y,r); sg.closePath(); }
   function drawScreen(){
+    sg=SCR[stage].g; sTex=SCR[stage].tex; drawStandby(1-stage);
     var w=1024,h=576, g=sg; g.clearRect(0,0,w,h);
     var bg=g.createLinearGradient(0,0,0,h); bg.addColorStop(0,'#0a0c3a'); bg.addColorStop(1,'#000021'); g.fillStyle=bg; g.fillRect(0,0,w,h);
     var gaps=anyOff();
     g.fillStyle=gaps?'#ffb547':'#1898ff'; g.fillRect(0,0,w,8);
-    g.textBaseline='alphabetic'; g.textAlign='left'; g.fillStyle='#9fa1c4'; g.font='600 30px Inter, sans-serif'; g.fillText('Clinical systems  |  demo',44,66);
+    g.textBaseline='alphabetic'; g.textAlign='left'; g.fillStyle='#9fa1c4'; g.font='600 30px Inter, sans-serif'; g.fillText(SOR[stage].t+'  |  demo',44,66);
     g.textAlign='right'; g.font='500 26px Inter, sans-serif'; g.fillStyle=gaps?'#ffb547':'#7cc4ff'; g.fillText(gaps?'● HAS GAPS':'● STREAMING',w-44,64);
     g.textAlign='left';
     if(gaps) g.fillStyle='#ffb547'; else { var gt=g.createLinearGradient(44,0,560,0); gt.addColorStop(0,'#9a7bff'); gt.addColorStop(1,'#1898ff'); g.fillStyle=gt; }
@@ -1187,7 +1209,7 @@ function initWorld(){
     tween={from:target.clone(),to:new V3(t[0],t[1],t[2]),z0:getZ(),z1:z*fit(),t:0,d:dur||1.5,p0:_sph.phi,p1:pol==null?null:pol,th0:_sph.theta,th1:th1}; }
   function focus(k){
     if(k==='stage'){ var s=STAGECAM[stage]; flyTo(s.t,s.z); }
-    else if(k==='sys'){ flyTo([-19.6,2.0,1.1], 2.3); }
+    else if(k==='sys'){ if(stage===CLIN) flyTo([9.5,1.8,-5.4], 2.4); else flyTo([-19.6,2.0,1.1], 2.3); }
     else if(FOCUS[k]){ flyTo(FOCUS[k].t,FOCUS[k].z,FOCUS[k].p!=null?2.2:null,FOCUS[k].p,FOCUS[k].a); }
   }
   function ease(t){ return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2; }
@@ -1237,7 +1259,9 @@ function initWorld(){
     a=PATH[trSeg]; b=PATH[trSeg+1];
     var x=a[0]+(b[0]-a[0])*trU, z=a[1]+(b[1]-a[1])*trU, dx=(b[0]-a[0])*trDir, dz=(b[1]-a[1])*trDir, n=Math.hypot(dx,dz)||1; dx/=n; dz/=n;
     TR.g.position.set(x,0,z); face(TR,dx,dz); animWalk(TR,dt,6.5*slow,.25);
-    movePump.g.position.set(x+dx*.62,0,z+dz*.62);
+    /* the pump rolls beside the porter, on a fixed side of each corridor segment, and glides round corners */
+    var sx=Math.abs(b[1]-a[1])>Math.abs(b[0]-a[0])?.55:0, sz=sx?0:.55, pk=Math.min(1,dt*5);
+    movePump.g.position.x+=((x+sx)-movePump.g.position.x)*pk; movePump.g.position.z+=((z+sz)-movePump.g.position.z)*pk;
     /* doorway reads: the pump crosses the reader line */
     var pz=movePump.g.position.z;
     if((trPrevZ-DZ)*(pz-DZ)<0){ var dr=Math.abs(x-DR.supply.x)<1?DR.supply:DR.room, where=dr===DR.supply?'Equipment room door':'Patient room 204 door';
@@ -1314,7 +1338,8 @@ function initWorld(){
     /* monitor */
     hubPulse=Math.max(0,hubPulse-dt*2.5);
     monGlowMat.opacity=Math.min(.9,.16+.08*Math.sin(clock*3)+hubPulse*.6); monGlowMat.color.copy(anyOff()?COL.amber:COL.azure);
-    dashA.copy(dash.position);
+    if(stage===CLIN){ monGlowMat2.opacity=monGlowMat.opacity; monGlowMat2.color.copy(monGlowMat.color); monGlowMat.opacity=.04; } else monGlowMat2.opacity=.04;
+    dashA.copy(dashNow().position);
     inSysShown+=(inSys-inSysShown)*Math.min(1,dt*3); if(Math.abs(inSys-inSysShown)<.5) inSysShown=inSys;
     dashT-=dt; if(dashT<=0){ dashT=.2; tickSOR(); drawScreen(); refreshLabels(); }
 
@@ -1333,7 +1358,7 @@ function initWorld(){
     if(HOOKS.render) HOOKS.render(); else renderer.render(scene,camera);
 
     /* overlays */
-    ANCH.sys.copy(dash.position); ANCH.sys.y+=1.55; ANCH.sys.x+=.3;
+    ANCH.sys.copy(dashNow().position); if(stage===CLIN){ ANCH.sys.y+=1.9; ANCH.sys.x-=1.0; } else { ANCH.sys.y+=1.55; ANCH.sys.x+=.3; }
     var far=getZ()<.7*fit();
     ZK.forEach(function(z){ if(far && z!=='sys'){ labelEls[z].style.display='none'; } else proj(ANCH[z],labelEls[z]); });
     HWL.forEach(function(h){ var el=hwEls[h.k]; if(stage!==h.s || getZ()<1.05*fit()){ el.style.display='none'; } else proj(h.a,el); });
