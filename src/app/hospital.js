@@ -1157,7 +1157,8 @@ function initWorld(){
     captured++;
     if(brk && OFF[brk]){ MISSED[brk]++; return false; }
     inSys++; spawn(pos,'dash'); ripple(pos.x,.05,pos.z,.7);
-    if(tourOn) flowAge=0;
+    /* one full 1-2-3 pass per event; a new event never restarts a pass that is still running */
+    if(tourOn&&flowAge<0){ flowAge=0; var f1=document.querySelector('.tour-flow span'); if(f1) f1.textContent=(stage===1)?'1 \u00b7 Reader captures tag':'1 \u00b7 Device captures scan'; }
     pushLog(msg); return true;
   }
   function pid(){ return String(400+((Math.random()*60)|0)).padStart(4,'0'); }
@@ -1255,7 +1256,7 @@ function initWorld(){
     dwell[stage]+=dt;
     if(!motionPaused){
     if(tourOn){
-      if(flowAge>=0){ flowAge+=dt; var phase=flowAge<.3?0:flowAge<.9?1:2; document.querySelectorAll('.tour-flow span').forEach(function(el,i){ el.classList.toggle('active',flowAge<=1.6&&i===phase); }); if(flowAge>1.6) flowAge=-1; }
+      if(flowAge>=0){ flowAge+=dt; var phase=flowAge<.8?0:flowAge<1.6?1:2; document.querySelectorAll('.tour-flow span').forEach(function(el,i){ el.classList.toggle('active',flowAge<=2.5&&i===phase); }); if(flowAge>3.3) flowAge=-1; }
       if(tourAuto && performance.now()-lastInteract>2500){ tourT+=dt; $('card-prog').style.width=Math.min(100,tourT/TOUR[tourIdx].d*100)+'%'; if(tourT>TOUR[tourIdx].d) nextStep(true); }
     } else { idleT+=dt; if(KIOSK && idleT>60){ idleT=0; if(stage!==0) setStage(0,false); startTour(true); } }
     var k=1-Math.pow(.002,dt), slow=REDUCED?.45:1;
