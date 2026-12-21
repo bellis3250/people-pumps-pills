@@ -655,3 +655,9 @@ html.s2s, html.s2s body, #s2s-root{height:100%;margin:0}
 .cross b{font:600 12px var(--body-f);letter-spacing:.08em;text-transform:uppercase;color:#a99bff}
 .cross span{font-size:14px;line-height:1.45;color:var(--body)}
 .cross .bbtn{align-self:flex-start;white-space:nowrap}
+
+/* captions that pop up where a scan happens */
+.scanpop{position:absolute;transform:translate(-50%,-100%);pointer-events:none;display:flex;align-items:center;gap:7px;padding:6px 12px 6px 7px;border-radius:999px;font:600 12.5px/1 var(--body-f);color:#fff;white-space:nowrap;background:rgba(5,38,26,.95);border:1px solid rgba(83,215,105,.8);box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:6}
+.scanpop i{width:17px;height:17px;border-radius:50%;background:#53d769;color:#04240f;font:700 11px/17px var(--body-f);text-align:center;font-style:normal;flex:none}
+.scanpop.miss,.scanpop.warn{background:rgba(58,33,4,.96);border-color:rgba(255,181,71,.85)}
+.scanpop.miss i,.scanpop.warn i{background:#ffb547;color:#2b1700}

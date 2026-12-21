@@ -141,7 +141,7 @@ var ZCOPY = {
 function zcopy(k){ var z=ZCOPY[k]; return z[stage]||z.d||z[0]; }
 var ZINST = {
  admit:{d:'Wristband printer at the desk'},
- hall:{0:'Fixed RFID readers above the doorways',1:'Badge reader at the nurse station'},
+ hall:{0:'Fixed RFID readers above the doorways',1:'Badge reader on the shared workstation'},
  room:{0:'RFID tag on the infusion pump',1:'Healthcare handheld, wristband, door kiosk'},
  pharm:{d:'RFID tray station, label printer'},
  supply:{0:'Fixed RFID reader, tagged pumps, bin labels',d:'Tagged pumps, labeled bins'},
@@ -153,13 +153,13 @@ var SLABEL = {live:'Live', idle:'Not in this view', offline:'Offline', partial:'
 var TOURS = [
  [{s:0,f:'supply',k:'Supply chain, equipment room',h:'Know what is ready before anyone goes looking.',p:'Tagged infusion pumps are read where they are stored, and supply bins are read as they are restocked, so counts come from the room, not from a walk around the unit.',d:10},
   {s:0,f:'door',k:'Supply chain, on the move',h:'Each doorway records where equipment went.',p:'Fixed readers capture the tag as a pump passes. The location updates as a last-seen room: a starting point for the search, not a guarantee.',d:11},
-  {s:0,f:'pharm',k:'Supply chain, pharmacy',h:'Check the whole tray in one read.',p:'Tagged medications are read together at a tray station. The application compares the read to the kit list and flags what is missing.',d:10},
+  {s:0,f:'pharm',k:'Supply chain, pharmacy',h:'Check the whole tray in one read.',p:'The pharmacist slides a tray of tagged medications into the station and it is read in one pass. Watch for the gap: the application compares the read to the kit list and flags the missing item.',d:12},
   {s:0,f:'sys',k:'Supply chain, one record',h:'Find it from the screen, not the stairwell.',p:'Stored, in use, last seen and tray results come together in one view for supply chain, biomed and pharmacy.',d:10},
   {s:0,f:'all',k:'Across the hall',h:'The same team equips the clinical floor.',p:'RFID keeps the supply side counted. On the clinical floor, Levata supplies the wristbands, healthcare handhelds and bedside scanning. Cross the hall to see it, or get the solution brief.',d:10,cta:true}],
  [{s:1,f:'admit',k:'Clinical floor, admission',h:'Identity starts with the wristband.',p:'Watch the desk: the wristband prints with the patient\u2019s barcode and goes straight onto the wrist. Every later step can confirm the right patient with a scan instead of a question.',d:12},
-  {s:1,f:'station',k:'Clinical floor, sign-on',h:'A badge tap opens the right record.',p:'Clinicians tap a badge to sign on to shared workstations and handhelds, so time goes to the patient instead of passwords.',d:9},
-  {s:1,f:'roomHero',k:'Clinical floor, bedside',h:'The handheld confirms the patient.',p:'The nurse scans the wristband with a healthcare mobile computer and the application confirms the patient against the record.',d:10},
-  {s:1,f:'roomHero',k:'Clinical floor, medication',h:'Then it checks the medication.',p:'With the same handheld, the nurse scans the medication. The application checks patient and medication against the order before the dose is recorded.',d:10},
+  {s:1,f:'station',k:'Clinical floor, sign-on',h:'A badge tap opens the right record.',p:'The nurse walks up to a shared workstation and taps her badge. It signs her on, and it locks again when she walks away, so time goes to the patient instead of passwords.',d:10},
+  {s:1,f:'roomHero',k:'Clinical floor, bedside',h:'The handheld confirms the patient.',p:'The nurse scans the wristband with a healthcare mobile computer. The screen turns green when the application confirms the patient against the record.',d:10},
+  {s:1,f:'roomMed',k:'Clinical floor, medication',h:'Then it checks the medication.',p:'With the same handheld, the nurse scans the medication. The application checks patient and medication against the order before the dose is recorded.',d:10},
   {s:1,f:'all',k:'Across the hall',h:'The same team counts the supply side.',p:'Clinical mobility covers the bedside. In the equipment room and pharmacy, Levata uses RFID to keep pumps, supplies and medication trays counted. Cross the hall to see it, or get the solution brief.',d:10,cta:true}]
 ];
 var TOUR = TOURS[0], toured=[false,false];
@@ -331,7 +331,7 @@ var HW={
  wb:{label:'Wristband printer',k:'Admissions, the hardware',h:'Wristband printing at the desk',
    p:'A compact printer at the admissions desk prints the barcode wristband on demand. A band that scans the first time at the bedside starts here, with the right printer and the right band.',
    i:'Mobile wristband printer and wristbands',prod:['zq610','omniband']},
- sso:{label:'Badge reader',k:'Nurse station, the hardware',h:'Badge tap sign-on',
+ sso:{label:'Badge reader',k:'Shared workstation, the hardware',h:'Badge tap sign-on',
    p:'A reader on the workstation lets a clinician sign on with a badge tap. The same badge can unlock shared handhelds, so every scan is tied to the person who made it.',
    i:'Badge readers on workstations and shared devices',prod:['sso','hc50']},
  kiosk:{label:'Room kiosk',k:'Patient room door, the hardware',h:'A kiosk computer at the door',
@@ -873,14 +873,18 @@ function initWorld(){
   var meds=makeInst(rbx(.13,.13,.1,.012), std('#ffffff',.6), medList);
   add(rbx(5.6,.9,.85,.03),M.counter,-8.6,.45,-4.6); add(rbx(5.7,.04,.95,.015),M.top,-8.6,.92,-4.6); ao(6.4,1.6,-8.6,-4.6,.5);
   /* RFID tray station on the bench */
-  var TRAY=new V3(-9.8,.94,-4.6), trayItems=[];
+  var TRAY=new V3(-9.8,.94,-4.6), trayItems=[], trayG=null, trayGap=null;
   var trayFieldM=new THREE.MeshBasicMaterial({color:COL.azure,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,side:THREE.DoubleSide});
   (function(){ var g=new THREE.Group(); g.position.copy(TRAY); scene.add(g);
-    add(rbx(.78,.03,.6,.012),M.readerW,0,.015,0,g); add(rbx(.04,.42,.6,.012),M.readerW,-.39,.23,0,g); add(rbx(.04,.42,.6,.012),M.readerW,.39,.23,0,g); add(rbx(.82,.04,.6,.012),M.readerW,0,.45,0,g);
-    var lp=new THREE.Mesh(new THREE.PlaneGeometry(.3,.085),levPlateMat); lp.position.set(0,.45,.302); g.add(lp); add(bx(.03,.02,.01),ledM,.33,.45,.302,g,true);
-    add(rbx(.6,.03,.44,.012),std('#6e7684',.5),0,.05,0,g);
-    for(var i=0;i<8;i++){ var c=['#f4f4f6','#7070ff','#1898ff','#e3b52a'][i%4]; trayItems.push(flashable(add(rbx(.11,.1,.09,.012),std(c,.6),-.21+(i%4)*.14,.115,-.09+((i/4)|0)*.18,g))); }
-    var f=new THREE.Mesh(bx(.72,.36,.54),trayFieldM); f.position.y=.24; g.add(f); })();
+    /* an open reader pad: dark base, low antenna rails, a front lip with the status light. Open on top so the tray is always in view */
+    var padM=std('#2f3646',.5,.2);
+    add(rbx(.84,.03,.64,.012),padM,0,.015,0,g); add(rbx(.04,.13,.64,.012),padM,-.42,.08,0,g); add(rbx(.04,.13,.64,.012),padM,.42,.08,0,g); add(rbx(.88,.08,.035,.01),padM,0,.045,.325,g);
+    var lp=new THREE.Mesh(new THREE.PlaneGeometry(.3,.05),levPlateMat); lp.position.set(-.1,.05,.344); g.add(lp); add(bx(.12,.016,.01),ledM,.3,.05,.344,g,true);
+    trayG=new THREE.Group(); g.add(trayG);
+    add(rbx(.6,.03,.44,.012),std('#6e7684',.5),0,.05,0,trayG);
+    for(var i=0;i<8;i++){ var c=['#f4f4f6','#7070ff','#1898ff','#e3b52a'][i%4]; trayItems.push(flashable(add(rbx(.11,.1,.09,.012),std(c,.6),-.21+(i%4)*.14,.115,-.09+((i/4)|0)*.18,trayG))); }
+    trayGap=new THREE.Mesh(bx(.12,.012,.1),new THREE.MeshBasicMaterial({color:C('#ff5a6a'),transparent:true,opacity:0,toneMapped:false})); trayGap.position.set(-.21+1*.14,.072,.09); trayG.add(trayGap);
+    var f=new THREE.Mesh(bx(.76,.2,.58),trayFieldM); f.position.y=.15; g.add(f); })();
   /* label printer and bench monitor */
   var devDark=std('#2b2d33',.45,.2);
   function printer(x,y,z,ry){ var g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry||0; scene.add(g);
@@ -937,7 +941,7 @@ function initWorld(){
     add(rbx(.34,.015,.12,.005),M.black,-.06,1.108,.08,g,true);
     var sc=add(rbx(.05,.13,.05,.015),M.white,.24,1.17,.1,g,true); sc.rotation.z=-.3; add(rbx(.07,.05,.06,.018),M.white,.27,1.24,.1,g,true);
     add(rbx(.3,.12,.3,.02),M.readerW,0,.82,.02,g); ao(.9,.9,x,z,.4); return g; }
-  wow(5.2,-3.6,-2.4); wow(8.4,1.9,.5);
+  wow(-2.3,-3.2,Math.PI); wow(8.4,1.9,Math.PI);
 
   /* ---------- admissions ---------- */
   add(rbx(4.8,1.05,.8,.03),M.counter,12.6,.525,-4.4); add(rbx(4.9,.04,.9,.015),M.top,12.6,1.07,-4.4); ao(5.6,1.6,12.6,-4.4,.5);
@@ -966,7 +970,8 @@ function initWorld(){
   /* ---------- nurse station ---------- */
   add(rbx(5.6,1.05,.7,.03),M.counter,2,.525,2.5); add(rbx(5.7,.04,.8,.015),M.top,2,1.07,2.5); ao(6.6,1.6,2,2.5,.5);
   monitor(1.2,1.09,2.6,Math.PI,ehrTex); monitor(2.7,1.09,2.6,Math.PI,ehrTex);
-  var BADGE=new V3(3.75,1.1,2.4);
+  var BADGE=new V3(8.63,1.1,1.78);   /* on the shared workstation in the corridor, where the tap is in plain view */
+  var stLedM=new THREE.MeshBasicMaterial({color:C('#ffb547'),toneMapped:false}); (function(){ var l=new THREE.Mesh(bx(.5,.022,.05),stLedM); l.position.set(8.4,1.685,2.08); scene.add(l); })();
   var badgePadM=new THREE.MeshBasicMaterial({color:COL.azure,transparent:true,opacity:0,toneMapped:false,depthWrite:false});
   add(rbx(.16,.03,.12,.01),M.black,BADGE.x,1.105,BADGE.z); (function(){ var p=new THREE.Mesh(bx(.2,.006,.16),badgePadM); p.position.set(BADGE.x,1.125,BADGE.z); scene.add(p); })();
   cart(15.2,2.6,-.3);
@@ -1051,14 +1056,16 @@ function initWorld(){
   function scrubs(id,col,skin,hair){ return person({id:id,shirt:col,pants:col,skin:skin,hair:hair,lanyard:true}); }
   /* bedside nurse with a clinical handheld */
   var NU=scrubs('nurse-bedside','#2a8f96','#b98563','#1b1512'); NU.g.position.set(BED.x-1.2,0,BED.z+.2); face(NU,1,0);
-  clinDevice(NU.armR); var NUcone=coneMesh(NU.armR,.75,.2,COL.azure); NU.armR.g.rotation.x=-1.25; NU.armL.g.rotation.x=-.5;
+  var NUdev=clinDevice(NU.armR), devOkM=new THREE.MeshBasicMaterial({color:C('#53d769'),transparent:true,opacity:0,toneMapped:false}), devOk=0;
+  (function(){ var o=new THREE.Mesh(new THREE.PlaneGeometry(.078,.15),devOkM); o.position.set(0,-.06,.0398); NUdev.add(o); })();
+  var NUcone=coneMesh(NU.armR,.75,.2,COL.azure); NU.armR.g.rotation.x=-1.25; NU.armL.g.rotation.x=-.5;
   var medBox=flashable(add(rbx(.09,.07,.05,.012),std('#f4f4f6',.6),0,0,0)); NU.armL.hand.add(medBox); medBox.position.set(0,0,.03); medBox.name='slot:med';
   /* doctor at the foot of the bed */
   var DOC=person({id:'doctor',shirt:'#f4f4f6',pants:'#2d3b55',skin:'#c99a76',hair:'#2a1c14',lanyard:true}); DOC.g.position.set(BED.x-1.25,0,BED.z+1.25); face(DOC,1,-.25); DOC.armR.g.rotation.x=-.5;
   /* station nurse */
-  var SN=scrubs('nurse-station','#2a8f96','#e2b996','#6b4a2b'); SN.g.position.set(3.2,0,1.75); face(SN,.5,1); SN.armR.g.rotation.x=-.9; SN.armL.g.rotation.x=-.4;
+  var SN=scrubs('nurse-station','#2a8f96','#e2b996','#6b4a2b'); SN.g.position.set(5.7,0,1.7); face(SN,1,0); SN.armR.g.rotation.x=-.9; SN.armL.g.rotation.x=-.4;
   /* pharmacist in a white coat */
-  var PH=person({id:'pharmacist',shirt:'#f4f4f6',pants:'#2d3b55',skin:'#8d5a3b',hair:'#151012',lanyard:true}); PH.g.position.set(-9.5,0,-5.5); face(PH,0,1); PH.armR.g.rotation.x=-.8; PH.armL.g.rotation.x=-.8;
+  var PH=person({id:'pharmacist',shirt:'#f4f4f6',pants:'#2d3b55',skin:'#8d5a3b',hair:'#151012',lanyard:true}); PH.g.position.set(-9.8,0,-5.56); face(PH,0,1); PH.armR.g.rotation.x=-.8; PH.armL.g.rotation.x=-.8;
   /* supply tech scanning bins */
   var ST=scrubs('supply-tech','#34406b','#7a4b33','#120d0b'); face(ST,0,-1); clinDevice(ST.armR); var STcone=coneMesh(ST.armR,1.3,.5,COL.azure);
   /* admissions clerk and an arriving patient */
@@ -1178,10 +1185,11 @@ function initWorld(){
   var flowAge=-1;
   function resetTourEvents(){ flowAge=-1; pkts.forEach(function(p){p.live=false;p.o.visible=false;}); ripples.forEach(function(r){r.t=1;r.o.visible=false;}); }
   /* one simulated scan or read. brk = the scan point that can be switched off; st = the side it belongs to (SUP or CLIN) */
-  function emit(brk,st,pos,msg){
+  function emit(brk,st,pos,msg,short,kind,popAt){
     if(stage!==st) return false;
     captured++;
-    if(brk && OFF[brk]){ MISSED[brk]++; return false; }
+    if(brk && OFF[brk]){ MISSED[brk]++; if(MISSPOP[brk]) pop(popAt||pos,MISSPOP[brk],'miss'); return false; }
+    if(short) pop(popAt||pos,short,kind);
     inSys++; spawn(pos,'dash'); ripple(pos.x,.05,pos.z,.7);
     /* one full 1-2-3 pass per event; a new event never restarts a pass that is still running */
     if(tourOn&&flowAge<0){ flowAge=0; var f1=document.querySelector('.tour-flow span'); if(f1) f1.textContent=(stage===SUP)?'1 \u00b7 Reader captures tag':'1 \u00b7 Device captures scan'; }
@@ -1195,9 +1203,19 @@ function initWorld(){
   ZK.forEach(function(k){ var el=document.createElement('button'); el.type='button'; el.className='zlabel'; el.dataset.zone=k;
     el.innerHTML='<i></i><span>'+ZNAME[k]+'</span><em></em>'; el.addEventListener('click',function(){ if(tourOn) stopTour(); showZone(k); focus(k); $('now').hidden=true; });
     labelHost.appendChild(el); labelEls[k]=el; });
-  var HWL=[{k:'wb',a:new V3(11.95,1.75,-4.62),s:CLIN,f:'admit'},{k:'sso',a:new V3(BADGE.x,1.7,BADGE.z),s:CLIN,f:'station'},{k:'kiosk',a:new V3(KIOSK.x,1.85,KIOSK.z),s:CLIN,f:'door'},
+  /* a short caption pops up at the spot where each scan happens; amber when that scan point is switched off */
+  var POPS=[]; (function(){ for(var i=0;i<7;i++){ var el=document.createElement('div'); el.className='scanpop'; el.style.display='none'; el.setAttribute('aria-hidden','true'); labelHost.appendChild(el); POPS.push({el:el,a:new V3(),t:9,life:2.6}); } })();
+  var MISSPOP={wrist:'Checked by eye, not recorded',sso:'Signed on by typing',door:'No location update',store:'Not counted',bcma:'No scan, not recorded',tray:'Checked by hand'};
+  function pop(pos,text,kind){ var best=null, i, q;
+    for(i=0;i<POPS.length;i++){ q=POPS[i]; if(q.t<q.life && Math.abs(q.a.x-pos.x)<1.3 && Math.abs(q.a.z-pos.z)<1.3){ best=q; break; } }
+    if(!best){ best=POPS[0]; for(i=1;i<POPS.length;i++) if(POPS[i].t>best.t) best=POPS[i]; }
+    best.a.copy(pos); best.a.y+=.5; best.t=0; best.el.className='scanpop '+(kind||'ok');
+    best.el.innerHTML='<i>'+(kind==='miss'||kind==='warn'?'!':'\u2713')+'</i><span>'+text+'</span>'; }
+  function tickPops(dt){ var far=getZ()<.7*fit(); for(var i=0;i<POPS.length;i++){ var q=POPS[i]; if(q.t>=q.life||far){ if(q.el.style.display!=='none') q.el.style.display='none'; if(far) q.t=q.life; continue; }
+      q.t+=dt; q.a.y+=dt*.1; if(proj(q.a,q.el)) q.el.style.opacity=Math.min(1,q.t*7)*Math.min(1,(q.life-q.t)*2.5); } }
+  var HWL=[{k:'wb',a:new V3(11.95,1.75,-4.62),s:CLIN,f:'admit'},{k:'sso',a:new V3(BADGE.x+1.5,.7,BADGE.z+.5),s:CLIN,f:'station'},{k:'kiosk',a:new V3(KIOSK.x,1.85,KIOSK.z),s:CLIN,f:'door'},
            {k:'door',a:new V3(DR.room.x,2.95,DZ),s:SUP,f:'door'},{k:'tag',a:new V3(-14.2,2.3,-5.0),s:SUP,f:'supply'},
-           {k:'tray',a:new V3(TRAY.x,1.85,TRAY.z),s:SUP,f:'pharm'},{k:'lbl',a:new V3(-7.0,1.6,-4.6),s:SUP,f:'pharm'}], hwEls={};
+           {k:'tray',a:new V3(TRAY.x-1.0,1.95,TRAY.z+.2),s:SUP,f:'pharm'},{k:'lbl',a:new V3(-7.0,1.6,-4.6),s:SUP,f:'pharm'}], hwEls={};
   HWL.forEach(function(h){ var el=document.createElement('button'); el.type='button'; el.className='zlabel hw'; el.dataset.reader=h.k;
     el.innerHTML='<i></i><span>'+HW[h.k].label+'</span><em>See device</em>';
     el.addEventListener('click',function(){ if(tourOn) stopTour(); showHW(h.k); focus(h.f); });
@@ -1210,7 +1228,7 @@ function initWorld(){
   window.__hcFly=function(x,y,z,zoom){ flyTo([x,y,z],zoom,.3); };
   var STAGECAM=[{t:[-9.5,1,-2.9],z:1.5},{t:[6.2,1,-3.0],z:1.62}];
   var FOCUS={all:{t:[-1,1,-2.3],z:1.02}, admit:{t:[12.6,1,-4.4],z:2.5}, room:{t:[1.8,1,-5.2],z:2.3}, pharm:{t:[-8.6,1,-4.9],z:2.5}, supply:{t:[-17.4,1,-4.8],z:2.3}, hall:{t:[1.5,1,1.2],z:1.8},
-             roomHero:{t:[BED.x+.5,1.0,BED.z],z:3.6,p:1.08,a:.8}, station:{t:[2.9,1.1,2.1],z:3.2,p:1.05,a:.7}, door:{t:[DR.room.x-1.5,1.2,DZ+.6],z:2.3}};
+             roomHero:{t:[BED.x+.5,1.0,BED.z],z:3.6,p:1.08,a:.8}, roomMed:{t:[BED.x+.5,1.0,BED.z],z:3.6,p:1.08,a:.8}, station:{t:[8.3,1.1,1.5],z:3.2,p:1.05,a:.7}, door:{t:[DR.room.x-1.5,1.2,DZ+.6],z:2.3}};
   var tween=null;
   var _sph=new THREE.Spherical();
   function flyTo(t,z,dur,pol,az){ _sph.setFromVector3(tmpV.subVectors(camera.position,target)); var th1=null; if(az!=null){ var dth=az-_sph.theta; dth=Math.atan2(Math.sin(dth),Math.cos(dth)); th1=_sph.theta+dth; }
@@ -1224,11 +1242,13 @@ function initWorld(){
   function backOut(t){ var c1=1.4,c3=c1+1; return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2); }
   var lv=[1,0], runTok=0, moveTok=-1;
   function onStage(i,fromTour){
-    refreshLabels(); drawScreen(); runTok++;
+    refreshLabels(); drawScreen(); runTok++; POPS.forEach(function(q){ q.t=q.life; });
     if(!fromTour){ userMoved=false; focus('stage'); }
   }
   function cueStep(f){
-    if(f==='admit'){ ADM.ph='print'; ADM.t=0; ADM.fresh=true; VI.g.position.set(ADM_DESK[0],0,ADM_DESK[1]); face(VI,0,-1); VI.fade=1; wring.visible=false; } if(f==='station') tBadge=.8; if(f==='roomHero') tBed=.8; if(f==='pharm') tTray=.8; if(f==='supply') tStore=.6;
+    if(f==='admit'){ ADM.ph='print'; ADM.t=0; ADM.fresh=true; VI.g.position.set(ADM_DESK[0],0,ADM_DESK[1]); face(VI,0,-1); VI.fade=1; wring.visible=false; } if(f==='station'){ SS.ph='tap'; SS.t=0; SS.fired=false; SS.open=false; SN.g.position.set(SS_SPOT[0],0,SS_SPOT[1]); face(SN,0,1); }
+    if(f==='roomHero'||f==='roomMed'){ BS.ph=f==='roomMed'?'scanM':'scanW'; BS.t=0; BS.fired=false; NU.g.position.set(BS_BED[0],0,BS_BED[1]); face(NU,1,0); NUdev.visible=true; medBox.visible=true; }
+    if(f==='pharm'){ TS.ph='hold'; TS.t=0; TS.n=2; } if(f==='supply') tStore=.6;
     if(f==='door'){ trSeg=1; trU=.72; trHold=0; trDir=1; }
   }
   function setAuto(){ if(controls) controls.autoRotate=false; }
@@ -1236,18 +1256,19 @@ function initWorld(){
   /* ---------- loop ---------- */
   var last=performance.now(), clock=0, dashT=0;
   /* ---------- the admission moment: walk in, band prints, clerk bands the wrist, patient heads for the room ---------- */
-  var ADM_DESK=[12.3,-3.75], ADM_IN=[[15.6,.9],[10.1,.9],[10.1,-1.8],ADM_DESK], ADM_OUT=[ADM_DESK,[10.1,-1.8],[10.1,.9],[DR.room.x+1.0,.9]];
+  var ADM_DESK=[12.3,-3.75], ADM_IN=[[15.6,.45],[10.1,.45],[10.1,-1.8],ADM_DESK], ADM_OUT=[ADM_DESK,[10.1,-1.8],[10.1,.45],[DR.room.x+1.0,.45]];
   var ADM={ph:'in',t:0,seg:0,u:0,fresh:false}, ADM_W=new V3(12.38,1.135,-4.4), ADM_H=new V3(12.38,1.14,-4.5), admV=new V3(), admY=new V3(0,1,0);
   VI.g.position.set(ADM_IN[0][0],0,ADM_IN[0][1]); VI.fade=0; VI.reach={R:ADM_H,wR:0}; CL.reach={R:new V3(),wR:0};
-  function admWalk(path,dt,speed){ if(ADM.seg>=path.length-1) return true; var a=path[ADM.seg], b=path[ADM.seg+1], L=Math.hypot(b[0]-a[0],b[1]-a[1])||1; ADM.u+=dt*speed/L;
-    if(ADM.u>=1){ ADM.seg++; ADM.u=0; if(ADM.seg>=path.length-1){ VI.g.position.set(b[0],0,b[1]); animWalk(VI,dt,0,0); return true; } a=path[ADM.seg]; b=path[ADM.seg+1]; }
-    VI.g.position.set(a[0]+(b[0]-a[0])*ADM.u,0,a[1]+(b[1]-a[1])*ADM.u); face(VI,b[0]-a[0],b[1]-a[1]); animWalk(VI,dt,6.5,.25); return false; }
+  function pathWalk(P,st,path,dt,speed){ if(st.seg>=path.length-1) return true; var a=path[st.seg], b=path[st.seg+1], L=Math.hypot(b[0]-a[0],b[1]-a[1])||1; st.u+=dt*speed/L;
+    if(st.u>=1){ st.seg++; st.u=0; if(st.seg>=path.length-1){ P.g.position.set(b[0],0,b[1]); animWalk(P,dt,0,0); return true; } a=path[st.seg]; b=path[st.seg+1]; }
+    P.g.position.set(a[0]+(b[0]-a[0])*st.u,0,a[1]+(b[1]-a[1])*st.u); face(P,b[0]-a[0],b[1]-a[1]); animWalk(P,dt,6.5,.25); return false; }
+  function admWalk(path,dt,speed){ return pathWalk(VI,ADM,path,dt,speed); }
   function sm(x){ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }
   function stepAdmission(dt,slow){
     var A=ADM; A.t+=dt;
     if(A.ph==='in'){ VI.fade=Math.min(1,(VI.fade||0)+dt*2.5); if(admWalk(ADM_IN,dt,1.35*slow)){ face(VI,0,-1); A.ph='print'; A.t=0; A.fresh=true; } }
     else if(A.ph==='print'){
-      if(A.fresh){ A.fresh=false; if(emit(null,CLIN,WBP,'Wristband printed \u00b7 barcode issued at admission')) flash(wbPrinter); }
+      if(A.fresh){ A.fresh=false; if(emit(null,CLIN,WBP,'Wristband printed \u00b7 barcode issued at admission','Wristband printed')) flash(wbPrinter); }
       bandG.visible=true; bandG.position.copy(BAND_SLOT); bandG.rotation.set(0,0,0); bandG.scale.z=Math.max(.001,sm(A.t/1.8));
       CL.reach.R.copy(BAND_SLOT); CL.reach.R.z+=.06; CL.reach.wR=sm((A.t-1.2)/.8); CL.lean=.16*CL.reach.wR;
       VI.reach.wR=sm((A.t-1.0)/1.0); VI.lean=.2*VI.reach.wR;
@@ -1266,7 +1287,63 @@ function initWorld(){
     /* the band on the wrist follows the forearm once it is on */
     if(wring.visible){ if(VI.real&&VI.wristR){ wring.position.copy(VI.wristR); wring.quaternion.setFromUnitVectors(admY,VI.wristDir); } else { wring.position.copy(ADM_W); wring.rotation.set(Math.PI/2,0,0); } }
   }
-  var tAdmit=2, tBadge=3.5, tBed=1.5, bedStep=0, tTray=2, trayN=0, tLbl=5, tStore=1.5, tStray=6, tBin=1, tBedPump=4;
+  /* ---------- the bedside moment: chart at the workstation, walk to the bed, scan the wristband, scan the medication, give it ---------- */
+  var BS_WOW=[-2.3,-3.8], BS_BED=[BED.x-1.2,BED.z+.35], BS_GO=[BS_WOW,[-1.35,-5.0],BS_BED], BS_BACK=[BS_BED,[-1.35,-5.0],BS_WOW];
+  var BS={ph:'chart',t:0,seg:0,u:0,fired:false}, bsR=new V3(), bsL=new V3(), bsAim=new V3(), bedOn=false;
+  NU.g.position.set(BS_WOW[0],0,BS_WOW[1]); face(NU,0,1); NU.reach={R:bsR,wR:0,L:bsL,wL:0};
+  function stepBedside(dt,slow){
+    var B=BS, wR=0, wL=0, on=false, nx, nz; B.t+=dt; NU.aimAt=null; NU.lean=0;
+    if(B.ph==='chart'){ face(NU,0,1); NUdev.visible=false; medBox.visible=false; bsR.set(BS_WOW[0]-.13,1.15,BS_WOW[1]+.42); bsL.set(BS_WOW[0]+.15,1.15,BS_WOW[1]+.42); wR=wL=1; NU.lean=.08;
+      if(B.t>3.0){ B.ph='go'; B.t=0; B.seg=0; B.u=0; } }
+    else if(B.ph==='go'){ NUdev.visible=true; medBox.visible=true; if(pathWalk(NU,B,BS_GO,dt,1.25*slow)){ face(NU,1,0); B.ph='scanW'; B.t=0; B.fired=false; } }
+    else if(B.ph==='scanW'){ face(NU,1,0); NUdev.visible=true; medBox.visible=true; bsR.set(WRIST.x-.36,WRIST.y+.34,WRIST.z+.05); wR=1; NU.aimAt=WRIST; NU.lean=.1; on=B.t>.5&&B.t<2.0&&!OFF.wrist;
+      if(!B.fired&&B.t>1.0){ B.fired=true; if(emit('wrist',CLIN,WRIST,'Wristband scan \u00b7 patient confirmed against the record','Patient confirmed')){ wbMat.emissiveIntensity=2.2; devOk=1; } }
+      if(B.t>2.4){ B.ph='scanM'; B.t=0; B.fired=false; } }
+    else if(B.ph==='scanM'){ nx=NU.g.position.x; nz=NU.g.position.z; bsL.set(nx+.38,1.2,nz-.13); bsR.set(nx+.2,1.4,nz+.17); wR=wL=1; medBox.getWorldPosition(bsAim); NU.aimAt=bsAim; on=B.t>.6&&B.t<2.0&&!OFF.bcma;
+      if(!B.fired&&B.t>1.1){ B.fired=true; if(emit('bcma',CLIN,bsAim.clone(),'Medication scan \u00b7 matches the active order','Medication matches the order')){ flash(medBox); devOk=1; } }
+      if(B.t>2.5){ B.ph='give'; B.t=0; } }
+    else if(B.ph==='give'){ bsL.set(BED.x-.42,1.02,BED.z-.1); wL=1; NU.lean=.16*sm(B.t/.8); if(B.t>1.2) medBox.visible=false; if(B.t>2.0){ B.ph='back'; B.t=0; B.seg=0; B.u=0; } }
+    else if(B.ph==='back'){ medBox.visible=false; if(pathWalk(NU,B,BS_BACK,dt,1.25*slow)){ B.ph='chart'; B.t=0; } }
+    var k=Math.min(1,dt*5); NU.reach.wR+=(wR-NU.reach.wR)*k; NU.reach.wL+=(wL-NU.reach.wL)*k;
+    bedOn=on&&stage===CLIN; NUcone.a.visible=NUcone.b.visible=bedOn; NUcone.a.material.opacity=.3+.08*Math.sin(clock*9); waves(NUcone,dt*slow,bedOn);
+    devOk=Math.max(0,devOk-dt*.8); devOkM.opacity=Math.min(1,devOk*1.6);
+    wbMat.emissiveIntensity=Math.max(0,wbMat.emissiveIntensity-dt*2.2);
+    if(!NU.real){ NU.armR.g.rotation.x+=(((B.ph==='scanW'||B.ph==='scanM')?-1.2:-.3)-NU.armR.g.rotation.x)*k; NU.armL.g.rotation.x+=(((B.ph==='scanM'||B.ph==='give')?-1.05:-.3)-NU.armL.g.rotation.x)*k; }
+  }
+  /* ---------- the sign-on moment: walk up to the shared workstation, tap the badge, work, walk on; the workstation locks behind her ---------- */
+  var SS_SPOT=[8.4,1.32], SS_AWAY=[5.7,1.7], SS_IN=[SS_AWAY,[7.5,1.4],SS_SPOT], SS_OUT=[SS_SPOT,[7.5,1.4],SS_AWAY];
+  var stGreen=C('#53d769');
+  var SS={ph:'in',t:0,seg:0,u:0,fired:false,open:false}, ssL=new V3(), ssR=new V3(); SN.reach={L:ssL,wL:0,R:ssR,wR:0};
+  function stepStation(dt,slow){
+    var S=SS, wL=0, wR=0; S.t+=dt; SN.lean=0;
+    if(S.ph==='in'){ if(pathWalk(SN,S,SS_IN,dt,1.2*slow)){ face(SN,0,1); S.ph='tap'; S.t=0; S.fired=false; } }
+    else if(S.ph==='tap'){ face(SN,0,1); ssL.set(BADGE.x,BADGE.y+.07,BADGE.z-.02); wL=1; SN.lean=.14;
+      if(!S.fired&&S.t>.8){ S.fired=true; if(emit('sso',CLIN,BADGE,'Badge tap \u00b7 clinician signed on','Signed on')) badgeGlow=1; S.open=true; }
+      if(S.t>1.7){ S.ph='work'; S.t=0; } }
+    else if(S.ph==='work'){ ssL.set(SS_SPOT[0]+.2,1.14,SS_SPOT[1]+.48); ssR.set(SS_SPOT[0]-.08,1.14,SS_SPOT[1]+.48); wL=wR=1; SN.lean=.1; if(S.t>3.4){ S.ph='out'; S.t=0; S.seg=0; S.u=0; S.open=false; } }
+    else if(S.ph==='out'){ if(pathWalk(SN,S,SS_OUT,dt,1.2*slow)){ S.ph='away'; S.t=0; } }
+    else if(S.ph==='away'){ face(SN,1,0); if(S.t>1.4){ S.ph='in'; S.t=0; S.seg=0; S.u=0; } }
+    var k=Math.min(1,dt*5); SN.reach.wL+=(wL-SN.reach.wL)*k; SN.reach.wR+=(wR-SN.reach.wR)*k;
+    stLedM.color.copy(S.open?stGreen:COL.amber);
+    badgeGlow=Math.max(0,badgeGlow-dt*1.2); badgePadM.opacity=lv[CLIN]*(OFF.sso?0:.18+.1*Math.sin(clock*3)+badgeGlow*.6);
+    if(!SN.real) SN.armR.g.rotation.x=-.9-badgeGlow*.5;
+  }
+  /* ---------- the tray moment: the pharmacist slides a tray into the station, it is read in one pass, a missing item shows as a gap ---------- */
+  var tsPop=new V3(TRAY.x-.75,TRAY.y-.35,TRAY.z+.3);
+  var TS={ph:'hold',t:0,n:0,fired:false,miss:false}, tsR=new V3(), tsL=new V3(), tsW=new V3(); PH.reach={R:tsR,wR:1,L:tsL,wL:1};
+  function stepTray(dt,slow){
+    var T=TS, e; T.t+=dt;
+    if(T.ph==='hold'){ if(T.t<dt*1.5){ T.n++; T.miss=(T.n%3===0); trayItems[5].visible=!T.miss; trayGap.material.opacity=0; } trayG.position.set(0,.22,-.36); if(T.t>1.1){ T.ph='in'; T.t=0; } }
+    else if(T.ph==='in'){ e=sm(T.t/1.0); trayG.position.set(0,.22*(1-e),-.36*(1-e)); if(T.t>1.0){ T.ph='read'; T.t=0; T.fired=false; } }
+    else if(T.ph==='read'){ trayG.position.set(0,0,0);
+      if(!T.fired&&T.t>.5){ T.fired=true; if(emit('tray',SUP,TRAY,T.miss?'Tray read \u00b7 1 item flagged for restock':'Tray read \u00b7 kit complete',T.miss?'1 item missing':'Kit complete',T.miss?'warn':'ok',tsPop)){ trayItems.forEach(flash); trayGlow=1; for(var mi2=0;mi2<5;mi2++) flashInst(meds,(Math.random()*medList.length)|0); } else T.miss=false; }
+      if(T.miss&&T.fired) trayGap.material.opacity=.55+.4*Math.sin(clock*8);
+      if(T.t>2.0){ T.ph='out'; T.t=0; } }
+    else if(T.ph==='out'){ e=sm(T.t/1.0); trayG.position.set(0,.22*e,-.36*e); if(T.miss) trayGap.material.opacity=.55+.4*Math.sin(clock*8); if(T.t>1.0){ T.ph='hold'; T.t=0; } }
+    trayG.getWorldPosition(tsW); tsR.set(tsW.x-.2,tsW.y+.1,tsW.z-.2); tsL.set(tsW.x+.2,tsW.y+.1,tsW.z-.2); PH.lean=.3*(1+trayG.position.z/.36);
+    trayGlow=Math.max(0,trayGlow-dt*1.1); trayFieldM.opacity=OFF.tray?0:lv[SUP]*(.05+.03*Math.sin(clock*4)+trayGlow*.45);
+  }
+  var storeN=0, tAdmit=2, tBadge=3.5, tBed=1.5, bedStep=0, tTray=2, trayN=0, tLbl=5, tStore=1.5, tStray=6, tBin=1, tBedPump=4;
   var STx=-18, STdir=1, STpause=0;
   /* transporter path: equipment room door, along the corridor, into the patient room, and back */
   var PATH=[[DR.supply.x,-3.0],[DR.supply.x,.15],[DR.room.x,.15],[DR.room.x,-2.9]], trSeg=0, trU=0, trDir=1, trHold=1, trPrevZ=-3, trPos=new V3();
@@ -1304,7 +1381,7 @@ function initWorld(){
     /* doorway reads: the pump crosses the reader line */
     var pz=movePump.g.position.z;
     if((trPrevZ-DZ)*(pz-DZ)<0){ var dr=Math.abs(x-DR.supply.x)<1?DR.supply:DR.room, where=dr===DR.supply?'Equipment room door':'Patient room 204 door';
-      trPos.set(dr.x,1.1,DZ); if(emit('door',SUP,trPos,'Pump 0417 · last seen · '+where)){ dr.pulse=1; flash(movePump.body); ripple(dr.x,.05,DZ,1.4); } }
+      trPos.set(dr.x,1.1,DZ); if(emit('door',SUP,trPos,'Pump 0417 · last seen · '+where,'Pump 0417 seen at this door')){ dr.pulse=1; flash(movePump.body); ripple(dr.x,.05,DZ,1.4); } }
     trPrevZ=pz;
   }
   function tick(now){
@@ -1327,28 +1404,15 @@ function initWorld(){
 
     /* CLINICAL: admission wristband, badge tap */
     stepAdmission(dt,slow);
-    tBadge-=dt; if(tBadge<=0){ tBadge=5.8+Math.random()*2; if(emit('sso',CLIN,BADGE,'Badge tap · clinician signed on')) badgeGlow=1; }
-    badgeGlow=Math.max(0,badgeGlow-dt*1.2); badgePadM.opacity=lv[CLIN]*(OFF.sso?0:.18+.1*Math.sin(clock*3)+badgeGlow*.6);
-    SN.armR.g.rotation.x=-.9-badgeGlow*.5+Math.sin(clock*1.7)*.05; SN.head.rotation.y=Math.sin(clock*.5)*.3;
-
-    /* CLINICAL: the bedside scan. Wristband first, then the medication, with the same handheld */
-    var bedOn=stage===CLIN&&!(bedStep===0?OFF.wrist:OFF.bcma);
-    tBed-=dt; if(tBed<=0){
-      if(stage===CLIN){
-        if(bedStep===0){ bedStep=1; tBed=1.7; if(emit('wrist',CLIN,WRIST,'Wristband scan \u00b7 patient confirmed against the record')) wbMat.emissiveIntensity=2.2; }
-        else { bedStep=0; tBed=3.4; medBox.getWorldPosition(tmpV); if(emit('bcma',CLIN,tmpV.clone(),'Medication scan \u00b7 matches the active order')) flash(medBox); } }
-      else tBed=1; }
-    wbMat.emissiveIntensity=Math.max(0,wbMat.emissiveIntensity-dt*2.2);
-    var aim=(stage===CLIN&&bedStep===1)?-.95:-1.25; NU.armR.g.rotation.x+=((aim+Math.sin(clock*1.3)*.04)-NU.armR.g.rotation.x)*Math.min(1,dt*5);
-    NU.armL.g.rotation.x+=(((stage===CLIN)?-1.05:-.3)-NU.armL.g.rotation.x)*Math.min(1,dt*4); medBox.visible=stage===CLIN;
-    NUcone.a.visible=NUcone.b.visible=bedOn; NUcone.a.material.opacity=.3+.08*Math.sin(clock*9); waves(NUcone,dt*slow,bedOn);
-    NU.head.rotation.y=Math.sin(clock*.4)*.15;
+    stepStation(dt,slow);
+    stepBedside(dt,slow);
+    NU.head.rotation.y=Math.sin(clock*.4)*.15; SN.head.rotation.y=Math.sin(clock*.5)*.2;
 
     /* SUPPLY: storage read, doorway reads, bedside pump, the pump left in the corridor */
     stepTransporter(dt,slow);
-    tStore-=dt; if(tStore<=0){ tStore=2.6+Math.random(); var pp=parked[(Math.random()*parked.length)|0]; pp.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('store',SUP,tmpV.clone(),'Pump '+pid()+' · available · Equipment room')){ flash(pp.body); } }
-    tBedPump-=dt; if(tBedPump<=0){ tBedPump=7; bedPump.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('door',SUP,tmpV.clone(),'Pump 0412 · in use · Patient room 204')) flash(bedPump.body); }
-    tStray-=dt; if(tStray<=0){ tStray=9; strayPump.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('door',SUP,tmpV.clone(),'Pump 0388 · last seen · East corridor')) flash(strayPump.body); }
+    tStore-=dt; if(tStore<=0){ tStore=2.6+Math.random(); var pp=parked[(Math.random()*parked.length)|0], pn=pid(); storeN=(storeN||0)+1; pp.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('store',SUP,tmpV.clone(),'Pump '+pn+' · available · Equipment room',storeN%3===1?'Pump '+pn+' available':null)){ flash(pp.body); } }
+    tBedPump-=dt; if(tBedPump<=0){ tBedPump=7; bedPump.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('door',SUP,tmpV.clone(),'Pump 0412 · in use · Patient room 204','Pump 0412 in use')) flash(bedPump.body); }
+    tStray-=dt; if(tStray<=0){ tStray=9; strayPump.g.getWorldPosition(tmpV); tmpV.y=1.1; if(emit('door',SUP,tmpV.clone(),'Pump 0388 · last seen · East corridor','Pump 0388 last seen here')) flash(strayPump.body); }
     var tagI=.2+lv[SUP]*(.9+.5*Math.sin(clock*4));
     parked.forEach(function(p){ p.tag.material.emissiveIntensity=tagI; }); [movePump,bedPump,strayPump].forEach(function(p){ p.tag.material.emissiveIntensity=tagI; });
     ['supply','room'].forEach(function(d){ var r=DR[d]; r.pulse=Math.max(0,r.pulse-dt*1.6); r.fm.opacity=OFF.door?0:lv[SUP]*(.05+.03*Math.sin(clock*4)+r.pulse*.3); });
@@ -1361,11 +1425,9 @@ function initWorld(){
       if(best>=0 && bd<.7){ flashInst(bins,best); if(Math.random()<.25){ var b0=binList[best]; tmpV.set(b0.x,b0.y,b0.z); emit(null,SUP,tmpV.clone(),'Supply bin scanned · count updated'); } } }
 
     /* SUPPLY: pharmacy tray read and label print */
-    tTray-=dt; if(tTray<=0){ tTray=4.6+Math.random(); trayN++; if(emit('tray',SUP,TRAY,trayN%3===0?'Tray read · 1 item flagged for restock':'Tray read · kit complete')){ trayItems.forEach(flash); trayGlow=1;
-        for(var mi2=0;mi2<5;mi2++) flashInst(meds,(Math.random()*medList.length)|0); } }
-    trayGlow=Math.max(0,trayGlow-dt*1.1); trayFieldM.opacity=OFF.tray?0:lv[SUP]*(.07+.04*Math.sin(clock*4)+trayGlow*.3);
+    stepTray(dt,slow);
     tLbl-=dt; if(tLbl<=0){ tLbl=7+Math.random()*2; lblPrinter.getWorldPosition(tmpV); if(emit(null,SUP,tmpV.clone(),'Medication label printed')) flash(lblPrinter); }
-    PH.armR.g.rotation.x=-.8+Math.sin(clock*1.6)*.12-trayGlow*.3; PH.head.rotation.y=Math.sin(clock*.45)*.25;
+    if(!PH.real) PH.armR.g.rotation.x=-.8+Math.sin(clock*1.6)*.12-trayGlow*.3; PH.head.rotation.y=Math.sin(clock*.45)*.25;
     CL.armR.g.rotation.x=-.7+Math.sin(clock*2.1)*.08; VI.head.rotation.y=Math.sin(clock*.5)*.2;
 
     /* flashes */
@@ -1399,10 +1461,11 @@ function initWorld(){
     ANCH.sys.copy(dashNow().position); if(stage===CLIN){ ANCH.sys.y+=1.9; ANCH.sys.x-=1.0; } else { ANCH.sys.y+=1.55; ANCH.sys.x+=.3; }
     var far=getZ()<.7*fit();
     ZK.forEach(function(z){ if(far && z!=='sys'){ labelEls[z].style.display='none'; } else proj(ANCH[z],labelEls[z]); });
+    tickPops(dt);
     HWL.forEach(function(h){ var el=hwEls[h.k]; if(stage!==h.s || getZ()<1.05*fit()){ el.style.display='none'; } else proj(h.a,el); });
     drawLink();
     NU.head.getWorldPosition(headW); headW.y+=.3;
-    if(stage===CLIN && getZ()>=1.05*fit()){ hh.hidden=false; hh.setAttribute('data-s','sync'); if(!hh._t){ hh.innerHTML='Clinical handheld<u>See devices</u>'; hh._t=1; } proj(headW,hh); } else hh.hidden=true;
+    if(stage===CLIN && getZ()>=1.05*fit() && BS.ph!=='scanW' && BS.ph!=='scanM'){ hh.hidden=false; hh.setAttribute('data-s','sync'); if(!hh._t){ hh.innerHTML='Clinical handheld<u>See devices</u>'; hh._t=1; } proj(headW,hh); } else hh.hidden=true;
 
     $('hud-cap').textContent=fmt(captured); $('hud-sys').textContent=fmt(inSysShown);
     requestAnimationFrame(tick);

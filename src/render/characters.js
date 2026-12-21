@@ -12,7 +12,7 @@ const scrubs = (c) => [[/Shirt|Hoody|Suit/i, c], [/Pants/i, c], [/Sneakers|Boots
    paint = [mesh name pattern, color]; hide = mesh name pattern. */
 const GOWN = 0x9cc6cf, COAT = 0xffffff;
 const ROSTER = [
-  { person: 'nurse-bedside', model: 'associate', stills: ['idle2'], handheld: true, reach: [[-.2, 1.2, .4], [.17, 1.08, .3]], holdL: 'slot:med', paint: scrubs(TEAL) },
+  { person: 'nurse-bedside', model: 'associate', move: 'walk', stills: ['idle'], handheld: true, holdL: 'slot:med', paint: scrubs(TEAL) },
   { person: 'doctor',        model: 'shopper2',  stills: ['talk'], steth: true, tablet: true, paint: [[/Shirt/i, COAT], [/Pants/i, SLATE], [/Heels/i, 0x2a2d36]] },
   { person: 'nurse-station', model: 'shopper2',  stills: ['idle2', 'talk'], paint: scrubs(TEAL) },
   { person: 'pharmacist',    model: 'cartdance', stills: ['talk'], paint: [[/Suit/i, COAT], [/Shirt/i, 0x9fc3e8], [/Pants/i, SLATE]], hide: /Belt/i },
@@ -209,7 +209,7 @@ export async function applyCharacters(THREE, scene, opts = {}) {
         /* put the device in the right hand and aim its beam ahead and slightly down, with a small sweep */
         L.ch.updateMatrixWorld(true); L.handBone.getWorldPosition(hp);
         fwd.set(0, 0, 1).applyQuaternion(L.grp.getWorldQuaternion(q));
-        aim.copy(fwd); aim.y += -.45 + Math.sin(L.t * 1.3) * .1; aim.normalize();
+        if (L.P.aimAt) aim.copy(L.P.aimAt).sub(hp).normalize(); else { aim.copy(fwd); aim.y += -.45 + Math.sin(L.t * 1.3) * .1; aim.normalize(); }
         const arm = L.P.armR, body = L.P.body;
         body.worldToLocal(hp); arm.g.position.copy(hp);
         body.getWorldQuaternion(q).invert(); aim.applyQuaternion(q);

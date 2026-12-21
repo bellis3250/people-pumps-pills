@@ -57,10 +57,16 @@ still resolve). Content lives in `CONTENT`, `TOURS`, `ZCOPY`, `ZPROD` and `BRK` 
 
 ## Scripted moments
 
-The admission desk plays a staged sequence instead of an ambient loop (`stepAdmission` in `build/partC.js`): the patient walks in,
+Each scan point plays a staged sequence instead of an ambient loop (all in `build/partC.js`). `stepBedside`: the nurse charts at
+the workstation, walks to the bed, scans the wristband, scans the medication and gives it. `stepStation`: a nurse walks up to the
+shared workstation, taps her badge, works, and it locks when she leaves. `stepTray`: the pharmacist lowers a tray onto the reader
+pad and every third tray shows a missing item. `stepAdmission`: the patient walks in,
 the wristband feeds out of the printer, the clerk carries it across the desk, it closes round the patient's wrist, and the patient
 walks off toward the room wearing it. The tour's admission step jumps straight to the print.
 
-The scene drives characters through four properties on a person (`src/render/characters.js` reads them every frame):
-`reach` (send a hand to a point in the world, two-bone IK), `lean` (bend forward at the spine), `fade` (0 to 1), and `expose`
+`pop(pos, text, kind)` shows a short caption at the spot where a scan happens. `emit()` raises it automatically: green when the
+scan is recorded, amber (`MISSPOP`) when that scan point is switched off.
+
+The scene drives characters through five properties on a person (`src/render/characters.js` reads them every frame):
+`reach` (send a hand to a point in the world, two-bone IK), `lean` (bend forward at the spine), `fade` (0 to 1), `aimAt` (point the handheld's beam at a world position), and `expose`
 (publish the hand and wrist positions back to the scene). Any new moment can be built from those plus a walking path.

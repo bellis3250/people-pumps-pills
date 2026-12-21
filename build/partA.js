@@ -128,7 +128,7 @@ var ZCOPY = {
 function zcopy(k){ var z=ZCOPY[k]; return z[stage]||z.d||z[0]; }
 var ZINST = {
  admit:{d:'Wristband printer at the desk'},
- hall:{0:'Fixed RFID readers above the doorways',1:'Badge reader at the nurse station'},
+ hall:{0:'Fixed RFID readers above the doorways',1:'Badge reader on the shared workstation'},
  room:{0:'RFID tag on the infusion pump',1:'Healthcare handheld, wristband, door kiosk'},
  pharm:{d:'RFID tray station, label printer'},
  supply:{0:'Fixed RFID reader, tagged pumps, bin labels',d:'Tagged pumps, labeled bins'},
@@ -140,13 +140,13 @@ var SLABEL = {live:'Live', idle:'Not in this view', offline:'Offline', partial:'
 var TOURS = [
  [{s:0,f:'supply',k:'Supply chain, equipment room',h:'Know what is ready before anyone goes looking.',p:'Tagged infusion pumps are read where they are stored, and supply bins are read as they are restocked, so counts come from the room, not from a walk around the unit.',d:10},
   {s:0,f:'door',k:'Supply chain, on the move',h:'Each doorway records where equipment went.',p:'Fixed readers capture the tag as a pump passes. The location updates as a last-seen room: a starting point for the search, not a guarantee.',d:11},
-  {s:0,f:'pharm',k:'Supply chain, pharmacy',h:'Check the whole tray in one read.',p:'Tagged medications are read together at a tray station. The application compares the read to the kit list and flags what is missing.',d:10},
+  {s:0,f:'pharm',k:'Supply chain, pharmacy',h:'Check the whole tray in one read.',p:'The pharmacist slides a tray of tagged medications into the station and it is read in one pass. Watch for the gap: the application compares the read to the kit list and flags the missing item.',d:12},
   {s:0,f:'sys',k:'Supply chain, one record',h:'Find it from the screen, not the stairwell.',p:'Stored, in use, last seen and tray results come together in one view for supply chain, biomed and pharmacy.',d:10},
   {s:0,f:'all',k:'Across the hall',h:'The same team equips the clinical floor.',p:'RFID keeps the supply side counted. On the clinical floor, Levata supplies the wristbands, healthcare handhelds and bedside scanning. Cross the hall to see it, or get the solution brief.',d:10,cta:true}],
  [{s:1,f:'admit',k:'Clinical floor, admission',h:'Identity starts with the wristband.',p:'Watch the desk: the wristband prints with the patient\u2019s barcode and goes straight onto the wrist. Every later step can confirm the right patient with a scan instead of a question.',d:12},
-  {s:1,f:'station',k:'Clinical floor, sign-on',h:'A badge tap opens the right record.',p:'Clinicians tap a badge to sign on to shared workstations and handhelds, so time goes to the patient instead of passwords.',d:9},
-  {s:1,f:'roomHero',k:'Clinical floor, bedside',h:'The handheld confirms the patient.',p:'The nurse scans the wristband with a healthcare mobile computer and the application confirms the patient against the record.',d:10},
-  {s:1,f:'roomHero',k:'Clinical floor, medication',h:'Then it checks the medication.',p:'With the same handheld, the nurse scans the medication. The application checks patient and medication against the order before the dose is recorded.',d:10},
+  {s:1,f:'station',k:'Clinical floor, sign-on',h:'A badge tap opens the right record.',p:'The nurse walks up to a shared workstation and taps her badge. It signs her on, and it locks again when she walks away, so time goes to the patient instead of passwords.',d:10},
+  {s:1,f:'roomHero',k:'Clinical floor, bedside',h:'The handheld confirms the patient.',p:'The nurse scans the wristband with a healthcare mobile computer. The screen turns green when the application confirms the patient against the record.',d:10},
+  {s:1,f:'roomMed',k:'Clinical floor, medication',h:'Then it checks the medication.',p:'With the same handheld, the nurse scans the medication. The application checks patient and medication against the order before the dose is recorded.',d:10},
   {s:1,f:'all',k:'Across the hall',h:'The same team counts the supply side.',p:'Clinical mobility covers the bedside. In the equipment room and pharmacy, Levata uses RFID to keep pumps, supplies and medication trays counted. Cross the hall to see it, or get the solution brief.',d:10,cta:true}]
 ];
 var TOUR = TOURS[0], toured=[false,false];
@@ -300,7 +300,7 @@ var HW={
  wb:{label:'Wristband printer',k:'Admissions, the hardware',h:'Wristband printing at the desk',
    p:'A compact printer at the admissions desk prints the barcode wristband on demand. A band that scans the first time at the bedside starts here, with the right printer and the right band.',
    i:'Mobile wristband printer and wristbands',prod:['zq610','omniband']},
- sso:{label:'Badge reader',k:'Nurse station, the hardware',h:'Badge tap sign-on',
+ sso:{label:'Badge reader',k:'Shared workstation, the hardware',h:'Badge tap sign-on',
    p:'A reader on the workstation lets a clinician sign on with a badge tap. The same badge can unlock shared handhelds, so every scan is tied to the person who made it.',
    i:'Badge readers on workstations and shared devices',prod:['sso','hc50']},
  kiosk:{label:'Room kiosk',k:'Patient room door, the hardware',h:'A kiosk computer at the door',
