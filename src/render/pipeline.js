@@ -60,6 +60,10 @@ export function createRenderHooks(THREE) {
       gtao.blendIntensity = .9;
       /* compute AO at half resolution: near-identical look, about a quarter of the cost */
       const gtaoSetSize = gtao.setSize.bind(gtao); gtao.setSize = (w, h) => gtaoSetSize(Math.ceil(w / 2), Math.ceil(h / 2)); gtao.setSize(size.x, size.y);
+      /* three draws a textured scene.background as a 2 x 2 plane. In the AO pass's normal render that plane is drawn with the
+         override material at the world origin, which left a dark rectangle standing in the corridor. Take the backdrop out for that render. */
+      const aoOverride = gtao.renderOverride.bind(gtao);
+      gtao.renderOverride = (...a) => { const bg = scene.background; scene.background = null; try { aoOverride(...a); } finally { scene.background = bg; } };
       composer.addPass(gtao);
       composer.addPass(new OutputPass());
       if (cfg.backdrop !== false) scene.background = backdrop(THREE);

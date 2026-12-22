@@ -55,6 +55,20 @@ still resolve). Content lives in `CONTENT`, `TOURS`, `ZCOPY`, `ZPROD` and `BRK` 
 `SUP` and `CLIN` in `build/partC.js`.
 
 
+## Realism pass (v0.13)
+
+- **Floors.** Each room has the flooring that kind of room has, drawn on canvas in `build/partC.js` (`FLOORS`): wood-look plank in the
+  patient room, carpet tile in admissions, large-format tile in the pharmacy and supply room, sheet vinyl with a border band in the corridor.
+- **Light.** Softer key light with a wide shadow penumbra (`PCFShadowMap`, `sun.shadow.radius`), a daylight patch under the window and a
+  reading light on the headwall.
+- **Screens.** `SCRN` holds one canvas texture per device screen: tray check, registration, unit board, medication record, the shared
+  workstation's lock and signed-on states, pump rate, and the two handheld results. The shared workstation swaps between lock and chart
+  as the nurse signs on and walks away.
+- **Built detail.** `det()` collects static dressing per material and `bakeDetail()` merges it into one mesh per material, so several
+  hundred parts add about 40 draw calls. Use `B()`, `R()`, `Cy()` and `within()` to add more.
+- **Fix.** The ambient occlusion pass drew the scene backdrop as a plane at the world origin, which showed as a dark rectangle standing
+  in the corridor on high-tier machines. `src/render/pipeline.js` now removes the backdrop for that render.
+
 ## Scripted moments
 
 Each scan point plays a staged sequence instead of an ambient loop (all in `build/partC.js`). `stepBedside`: the nurse charts at
