@@ -130,7 +130,100 @@
         0
       ],
       "envIntensity": 0.7
+    },
+    "ivpole": {
+      "file": "prop-ivpole.glb",
+      "scale": 1,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "envIntensity": 0.8
+    },
+    "monitor": {
+      "file": "prop-monitor.glb",
+      "scale": 1,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        -0.21,
+        0
+      ],
+      "envIntensity": 0.6,
+      "tint": 0.85
+    },
+    "curtain": {
+      "file": "prop-curtain.glb",
+      "scale": 1,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "envIntensity": 0.5,
+      "tint": 0.5
+    },
+    "stool": {
+      "file": "prop-stool.glb",
+      "scale": 0.6,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "envIntensity": 0.6
+    },
+    "bottle": {
+      "file": "prop-bottle.glb",
+      "scale": 1,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "envIntensity": 0.8
+    },
+    "vials": {
+      "file": "prop-vials.glb",
+      "scale": 1,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "envIntensity": 0.8
     }
   },
-  "_models": "Zebra device models are visual reconstructions built from product photos and video frames, not Zebra CAD. Check against approved photography before publication."
+  "_models": "Zebra device models are visual reconstructions built from product photos and video frames, not Zebra CAD. Check against approved photography before publication.",
+  "_props": "prop-*.glb are licensed Adobe Stock 3D models, reduced and re-exported for this scene. Do not redistribute them as stand-alone files."
 }

@@ -138,13 +138,13 @@ function initWorld(){
   var tagMat=new THREE.MeshStandardMaterial({color:C('#0b1030'),emissive:C('#1898ff'),emissiveIntensity:.25,roughness:.4});
   var pumpBody=std('#dfe3ea',.45,.05), bagM=new THREE.MeshStandardMaterial({color:C('#dff0ff'),transparent:true,opacity:.55,roughness:.1,depthWrite:false});
   var pumpScr=new THREE.MeshBasicMaterial({map:SCRN.pump,toneMapped:false});
-  function ivPump(x,z,parent,ry){ var g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=ry||0; (parent||scene).add(g);
+  function ivPump(x,z,parent,ry){ var g=new THREE.Group(); g.name='slot:ivpole'; g.position.set(x,0,z);   /* pole, base and bag are replaced by prop-ivpole.glb; the pump stays */ g.rotation.y=ry||0; (parent||scene).add(g);
     for(var i=0;i<5;i++){ var a=i/5*Math.PI*2, l=add(bx(.27,.025,.04),M.steelDark,Math.cos(a)*.135,.07,Math.sin(a)*.135,g); l.rotation.y=-a; add(new THREE.SphereGeometry(.028,8,6),M.black,Math.cos(a)*.27,.03,Math.sin(a)*.27,g,true); }
     add(cyl(.014,.014,1.85,8),M.chrome,0,.98,0,g); add(bx(.3,.014,.014),M.chrome,0,1.9,0,g,true);
     var bag=new THREE.Mesh(rbx(.11,.19,.035,.015),bagM); bag.position.set(.12,1.76,0); g.add(bag);
     var body=flashable(add(rbx(.19,.26,.13,.025),pumpBody,0,1.14,.075,g));
     var s=new THREE.Mesh(new THREE.PlaneGeometry(.12,.08),pumpScr); s.position.set(0,1.18,.142); g.add(s);
-    var tag=add(bx(.006,.045,.07),tagMat.clone(),.098,1.1,.075,g,true);
+    var tag=add(bx(.006,.045,.07),tagMat.clone(),.098,1.1,.075,g,true); body.userData.keep=tag.userData.keep=true;
     return {g:g,body:body,tag:tag}; }
   var parked=[-6.6,-5.8,-5.0,-4.2,-3.4].map(function(z){ return ivPump(-13.75,z,null,-Math.PI/2); });
   ao(1.1,4.4,-13.75,-5.0,.4);
@@ -220,7 +220,7 @@ function initWorld(){
   add(rbx(.5,.7,.45,.02),M.oak,2.15,.35,-7.45); add(rbx(.56,.03,.5,.01),M.white,2.15,.715,-7.45);
   (function(){ add(bx(.06,.5,.06),M.steel,-.9,1.7,-7.95,null,true); var a=add(bx(.5,.04,.04),M.steel,-.68,1.75,-7.7,null,true); a.rotation.y=-.9;
     var vt=ctex(256,160,function(g,w,h){ g.fillStyle='#04081f'; g.fillRect(0,0,w,h); [['#53d769',40],['#3fb0ff',80],['#ffb547',120]].forEach(function(r){ g.strokeStyle=r[0]; g.lineWidth=3; g.beginPath(); for(var x=0;x<w*.7;x+=4){ var y=r[1]+((x%48)<8?-18:(x%48)<14?12:0)*(r[1]===40?1:.4); if(x===0) g.moveTo(x,y); else g.lineTo(x,y); } g.stroke(); g.fillStyle=r[0]; g.font='700 26px Inter, Arial'; g.fillText(r[1]===40?'72':r[1]===80?'98':'16',w*.76,r[1]+10); }); });
-    var mg=new THREE.Group(); mg.position.set(-.5,1.75,-7.5); mg.rotation.y=.5; scene.add(mg); add(rbx(.5,.34,.05,.015),M.readerW,0,0,0,mg); var s=new THREE.Mesh(new THREE.PlaneGeometry(.44,.28),new THREE.MeshBasicMaterial({map:vt,toneMapped:false})); s.position.z=.027; mg.add(s); })();
+    var mg=new THREE.Group(); mg.name='slot:monitor'; mg.position.set(-.5,1.75,-7.5); mg.rotation.y=.5; scene.add(mg); add(rbx(.5,.34,.05,.015),M.readerW,0,0,0,mg); var s=new THREE.Mesh(new THREE.PlaneGeometry(.44,.28),new THREE.MeshBasicMaterial({map:vt,toneMapped:false})); s.position.z=.027; s.userData.standin=true; mg.add(s); })();
   (function(){ var wm=new THREE.MeshBasicMaterial({color:C('#cfe6ff'),toneMapped:false}); var w=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.3),wm); w.position.set(4.9,1.85,-7.985); scene.add(w);
     add(bx(2.3,.06,.05),M.white,4.9,2.52,-7.97,null,true); add(bx(2.3,.06,.05),M.white,4.9,1.18,-7.97,null,true); add(bx(.05,1.34,.05),M.white,4.9,1.85,-7.97,null,true); add(bx(.05,1.34,.05),M.white,3.78,1.85,-7.97,null,true); add(bx(.05,1.34,.05),M.white,6.02,1.85,-7.97,null,true); })();
   function chair(x,z,ry){ var g=grp(x,z,ry); add(rbx(.5,.08,.5,.03),M.uph,0,.45,0,g); add(rbx(.5,.5,.07,.03),M.uph,0,.74,-.22,g); [[-.2,-.2],[.2,-.2],[-.2,.2],[.2,.2]].forEach(function(p){ add(cyl(.018,.018,.42,6),M.steel,p[0],.21,p[1],g); }); ao(.8,.8,x,z,.35); }
@@ -323,7 +323,7 @@ function initWorld(){
   within(1.4,0,-5.02,0,function(){ R(.86,.03,.42,.012,M.oak,0,1.06,0); B(.05,.9,.05,M.steel,.5,.6,0); B(.7,.04,.06,M.steelDark,.2,.1,-.16); B(.7,.04,.06,M.steelDark,.2,.1,.16); B(.06,.04,.38,M.steelDark,.5,.1,0);
     Cy(.035,.03,.09,M.white,-.2,1.12,.05); Cy(.05,.045,.17,DM.ltBlue,.05,1.16,-.06); R(.2,.012,.14,.004,M.black,.25,1.082,.06,.2); });
   /* infusion line from the bag, through the pump, to the patient's arm; power cord from the bed to the headwall */
-  det(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(.055,1.67,-7.06),new V3(.03,1.3,-6.98),new V3(.0,1.12,-6.9),new V3(.12,.86,-6.62),new V3(.42,.8,-6.2),new V3(.62,.76,-5.96)]),28,.006,6),DM.tube,0,0,0);
+  det(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(-.246,1.54,-6.88),new V3(-.2,1.3,-6.9),new V3(-.03,1.2,-6.9),new V3(.12,.86,-6.62),new V3(.42,.8,-6.2),new V3(.62,.76,-5.96)]),28,.006,6),DM.tube,0,0,0);
   det(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(1.42,.5,-6.95),new V3(1.6,.2,-7.3),new V3(1.85,.5,-7.8),new V3(1.85,1.45,-7.94)]),20,.008,6),DM.dark,0,0,0);
   /* glove boxes, sharps container, sanitiser and a waste bin by the back wall */
   [[1.26,M.white],[1.4,DM.ltBlue],[1.54,DM.purple]].forEach(function(b){ R(.24,.12,.09,.01,b[1],-3.0,b[0],-7.93); B(.1,.04,.004,DM.dark,-3.0,b[0],-7.883); });
@@ -354,7 +354,13 @@ function initWorld(){
   B(5.5,.1,.02,DM.dark,-8.6,.05,-4.17); for(var df=0;df<6;df++){ var dx=-11.2+df*1.04; if(df>0) B(.012,.78,.008,DM.grey,dx-.26,.5,-4.172); B(.3,.018,.025,M.steel,dx+.26,.78,-4.16); }
   keyb(-8.4,.94,-4.96,Math.PI);
   R(.3,.02,.2,.008,DM.tote,-7.72,.95,-4.48,.15); B(.2,.006,.03,M.steel,-7.7,.966,-4.42,.5);
-  for(var pv=0;pv<5;pv++){ Cy(.024,.024,.065,DM.amber,-7.42+pv*.07,.975,-4.34-(pv%2)*.06); Cy(.026,.026,.016,M.white,-7.42+pv*.07,1.014,-4.34-(pv%2)*.06); }
+  /* places for the licensed prop models; each stand-in shows only if its model fails to load */
+  function slotAt(id,x,y,z,ry,fn){ var sg=new THREE.Group(); sg.name='slot:'+id; sg.position.set(x,y,z); sg.rotation.y=ry||0; scene.add(sg); if(fn) fn(sg); return sg; }
+  for(var pv=0;pv<4;pv++) slotAt('bottle',-7.46+pv*.085,.94,-4.3-(pv%2)*.07,pv*1.3,function(sg){ add(cyl(.02,.02,.08,10),DM.amber,0,.04,0,sg,true); add(cyl(.021,.021,.02,10),M.white,0,.09,0,sg,true); });
+  [[-7.3,-4.52,.4],[-8.05,-4.38,2.1]].forEach(function(v){ slotAt('vials',v[0],.94,v[1],v[2],function(sg){ add(cyl(.02,.02,.06,10),M.white,0,.03,0,sg,true); }); });
+  slotAt('curtain',3.05,0,-7.5,.12,function(sg){ add(bx(.74,1.5,.03),DM.ltBlue,0,1.05,0,sg); add(bx(.03,1.86,.03),M.steel,-.38,.93,0,sg); add(bx(.03,1.86,.03),M.steel,.38,.93,0,sg); });
+  [[-3.05,-3.75],[-8.4,-5.78]].forEach(function(v){ slotAt('stool',v[0],0,v[1],0,function(sg){ add(cyl(.17,.17,.07,18),M.black,0,.53,0,sg); add(cyl(.025,.025,.45,8),M.chrome,0,.28,0,sg); add(cyl(.2,.2,.03,5),M.black,0,.04,0,sg); }); ao(.7,.7,v[0],v[1],.35); });
+  ao(1.0,.6,3.05,-7.5,.3);
   /* healthcare barcode scanner upright in its cradle; the stand-in is replaced by zebra-ds8288-hc-upright.glb */
   function scanStand(x,y,z,ry){ var sg=new THREE.Group(); sg.name='slot:ds8288up'; sg.position.set(x,y,z); sg.rotation.y=ry||0; scene.add(sg);
     add(rbx(.12,.03,.13,.012),M.white,0,.015,0,sg,true); add(rbx(.05,.17,.05,.015),M.white,0,.11,0,sg,true); add(rbx(.07,.06,.1,.018),M.white,0,.22,.02,sg,true); }

@@ -23,13 +23,16 @@ export async function loadModelSlots(THREE, scene, renderer) {
   loader.setDRACOLoader(new DRACOLoader().setDecoderPath(base + 'decoders/draco/'));
   loader.setKTX2Loader(new KTX2Loader().setTranscoderPath(base + 'decoders/basis/').detectSupport(renderer));
   loader.setMeshoptDecoder(MeshoptDecoder);
-  for (const [id, cfg] of entries) {
+  /* all models load at once; each is placed as soon as it arrives */
+  await Promise.all(entries.map(async ([id, cfg]) => {
     try {
       const gltf = await loader.loadAsync(base + 'models/' + cfg.file);
       const slots = []; scene.traverse((o) => { if (o.name === 'slot:' + id) slots.push(o); });
       slots.forEach((slot) => {
         slot.traverse((o) => { if (o.isMesh && o.material && (o.material.isMeshStandardMaterial || o.userData.standin) && !o.userData.keep) o.visible = false; });
         const m = gltf.scene.clone(true);
+        /* tint < 1 darkens a model's base colour: the scene is lit high-key and light cloth washes out */
+        if (cfg.tint) m.traverse((o) => { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(cfg.tint); } });
         m.scale.setScalar(cfg.scale || 1);
         if (cfg.rotation) m.rotation.set(...cfg.rotation);
         if (cfg.offset) m.position.set(...cfg.offset);
@@ -39,5 +42,5 @@ export async function loadModelSlots(THREE, scene, renderer) {
         slot.add(m);
       });
     } catch (e) { console.warn('[s2s] model slot failed:', id, e); }
-  }
+  }));
 }

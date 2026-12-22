@@ -75,6 +75,10 @@ still resolve). Content lives in `CONTENT`, `TOURS`, `ZCOPY`, `ZPROD` and `BRK` 
   group named `slot:<id>`; if a file fails to load the built stand-in stays. They are visual reconstructions from product photos and
   video frames, not Zebra CAD, and the markings on them are redrawn. Check them against approved photography before publication.
   Each was reduced with `gltf-transform optimize --compress meshopt` (about 80 KB each).
+- **Licensed props.** Six `prop-*.glb` files in `public/models/` come from Adobe Stock 3D models Brendan licensed: IV pole (every pump),
+  patient monitor (bedside), privacy curtain (patient room), stool (patient room and pharmacy), pill bottle and glass vials (pharmacy bench).
+  The originals were 14,000 to 182,000 triangles with 4K textures; these are 500 to 4,900 triangles with 256 or 512 px textures, about
+  310 KB in total. The blood bag that came with the IV pole is left out. Do not redistribute these files on their own.
 - **Fix.** The ambient occlusion pass drew the scene backdrop as a plane at the world origin, which showed as a dark rectangle standing
   in the corridor on high-tier machines. `src/render/pipeline.js` now removes the backdrop for that render.
 
