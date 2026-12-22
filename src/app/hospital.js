@@ -1204,7 +1204,7 @@ function initWorld(){
     el.innerHTML='<i></i><span>'+ZNAME[k]+'</span><em></em>'; el.addEventListener('click',function(){ if(tourOn) stopTour(); showZone(k); focus(k); $('now').hidden=true; });
     labelHost.appendChild(el); labelEls[k]=el; });
   /* a short caption pops up at the spot where each scan happens; amber when that scan point is switched off */
-  var POPS=[]; (function(){ for(var i=0;i<7;i++){ var el=document.createElement('div'); el.className='scanpop'; el.style.display='none'; el.setAttribute('aria-hidden','true'); labelHost.appendChild(el); POPS.push({el:el,a:new V3(),t:9,life:2.6}); } })();
+  var POPS=[]; (function(){ for(var i=0;i<7;i++){ var el=document.createElement('div'); el.className='scanpop'; el.style.display='none'; el.setAttribute('aria-hidden','true'); labelHost.appendChild(el); POPS.push({el:el,a:new V3(),t:9,life:3.6}); } })();
   var MISSPOP={wrist:'Checked by eye, not recorded',sso:'Signed on by typing',door:'No location update',store:'Not counted',bcma:'No scan, not recorded',tray:'Checked by hand'};
   function pop(pos,text,kind){ var best=null, i, q;
     for(i=0;i<POPS.length;i++){ q=POPS[i]; if(q.t<q.life && Math.abs(q.a.x-pos.x)<1.3 && Math.abs(q.a.z-pos.z)<1.3){ best=q; break; } }
@@ -1246,8 +1246,8 @@ function initWorld(){
     if(!fromTour){ userMoved=false; focus('stage'); }
   }
   function cueStep(f){
-    if(f==='admit'){ ADM.ph='print'; ADM.t=0; ADM.fresh=true; VI.g.position.set(ADM_DESK[0],0,ADM_DESK[1]); face(VI,0,-1); VI.fade=1; wring.visible=false; } if(f==='station'){ SS.ph='tap'; SS.t=0; SS.fired=false; SS.open=false; SN.g.position.set(SS_SPOT[0],0,SS_SPOT[1]); face(SN,0,1); }
-    if(f==='roomHero'||f==='roomMed'){ BS.ph=f==='roomMed'?'scanM':'scanW'; BS.t=0; BS.fired=false; NU.g.position.set(BS_BED[0],0,BS_BED[1]); face(NU,1,0); NUdev.visible=true; medBox.visible=true; }
+    if(f==='admit'){ ADM.ph='print'; ADM.t=0; ADM.fresh=true; VI.g.position.set(ADM_DESK[0],0,ADM_DESK[1]); face(VI,0,-1); VI.fade=1; wring.visible=false; } if(f==='station'){ SS.ph='tap'; SS.t=-.8; SS.fired=false; SS.open=false; SN.g.position.set(SS_SPOT[0],0,SS_SPOT[1]); face(SN,0,1); }
+    if(f==='roomHero'||f==='roomMed'){ BS.ph=f==='roomMed'?'scanM':'scanW'; BS.t=-.8; BS.fired=false; NU.g.position.set(BS_BED[0],0,BS_BED[1]); face(NU,1,0); NUdev.visible=true; medBox.visible=true; }
     if(f==='pharm'){ TS.ph='hold'; TS.t=0; TS.n=2; } if(f==='supply') tStore=.6;
     if(f==='door'){ trSeg=1; trU=.72; trHold=0; trDir=1; }
   }
@@ -1268,18 +1268,18 @@ function initWorld(){
     var A=ADM; A.t+=dt;
     if(A.ph==='in'){ VI.fade=Math.min(1,(VI.fade||0)+dt*2.5); if(admWalk(ADM_IN,dt,1.35*slow)){ face(VI,0,-1); A.ph='print'; A.t=0; A.fresh=true; } }
     else if(A.ph==='print'){
-      if(A.fresh){ A.fresh=false; if(emit(null,CLIN,WBP,'Wristband printed \u00b7 barcode issued at admission','Wristband printed')) flash(wbPrinter); }
-      bandG.visible=true; bandG.position.copy(BAND_SLOT); bandG.rotation.set(0,0,0); bandG.scale.z=Math.max(.001,sm(A.t/1.8));
-      CL.reach.R.copy(BAND_SLOT); CL.reach.R.z+=.06; CL.reach.wR=sm((A.t-1.2)/.8); CL.lean=.16*CL.reach.wR;
-      VI.reach.wR=sm((A.t-1.0)/1.0); VI.lean=.2*VI.reach.wR;
-      if(A.t>2.1){ A.ph='carry'; A.t=0; } }
-    else if(A.ph==='carry'){ var e=sm(A.t/1.3);
+      if(A.fresh&&A.t>.7){ A.fresh=false; if(emit(null,CLIN,WBP,'Wristband printed \u00b7 barcode issued at admission','Wristband printed')) flash(wbPrinter); }
+      bandG.visible=true; bandG.position.copy(BAND_SLOT); bandG.rotation.set(0,0,0); bandG.scale.z=Math.max(.001,sm((A.t-.7)/2.2));
+      CL.reach.R.copy(BAND_SLOT); CL.reach.R.z+=.06; CL.reach.wR=sm((A.t-2.2)/1.0); CL.lean=.16*CL.reach.wR;
+      VI.reach.wR=sm((A.t-1.8)/1.2); VI.lean=.2*VI.reach.wR;
+      if(A.t>3.4){ A.ph='carry'; A.t=0; } }
+    else if(A.ph==='carry'){ var e=sm(A.t/1.8);
       admV.lerpVectors(BAND_SLOT,ADM_W,e); admV.y+=Math.sin(e*Math.PI)*.07; CL.reach.R.copy(admV); CL.reach.wR=1; CL.lean=.16+.1*e; VI.reach.wR=1; VI.lean=.2;
       bandG.position.copy(CL.real&&CL.handR?CL.handR:admV); bandG.position.y+=.012; bandG.scale.z=1-.5*e;
-      if(A.t>1.3){ A.ph='wrap'; A.t=0; wringM.emissiveIntensity=2.4; } }
+      if(A.t>1.8){ A.ph='wrap'; A.t=0; wringM.emissiveIntensity=2.4; } }
     else if(A.ph==='wrap'){ bandG.visible=false; wring.visible=true;
-      CL.reach.wR=1-sm((A.t-.5)/.7); CL.lean=.26*CL.reach.wR; wringM.emissiveIntensity=Math.max(.25,wringM.emissiveIntensity-dt*1.6);
-      if(A.t>1.3){ A.ph='leave'; A.t=0; A.seg=0; A.u=0; } }
+      CL.reach.wR=1-sm((A.t-1.0)/.8); CL.lean=.26*CL.reach.wR; wringM.emissiveIntensity=Math.max(.25,wringM.emissiveIntensity-dt*1.6);
+      if(A.t>2.1){ A.ph='leave'; A.t=0; A.seg=0; A.u=0; } }
     else if(A.ph==='leave'){ CL.reach.wR=0; CL.lean=0; VI.reach.wR=1-sm(A.t/.6); VI.lean=.2*VI.reach.wR; wringM.emissiveIntensity=Math.max(.25,wringM.emissiveIntensity-dt);
       if(A.t>.6){ var done=admWalk(ADM_OUT,dt,1.35*slow); if(!VI.real) wring.visible=false;
         if(done||A.seg>=ADM_OUT.length-2&&A.u>.75){ VI.fade=Math.max(0,VI.fade-dt*2.2); if(VI.fade<=0){ A.ph='wait'; A.t=0; wring.visible=false; } } } }
@@ -1296,13 +1296,13 @@ function initWorld(){
     if(B.ph==='chart'){ face(NU,0,1); NUdev.visible=false; medBox.visible=false; bsR.set(BS_WOW[0]-.13,1.15,BS_WOW[1]+.42); bsL.set(BS_WOW[0]+.15,1.15,BS_WOW[1]+.42); wR=wL=1; NU.lean=.08;
       if(B.t>3.0){ B.ph='go'; B.t=0; B.seg=0; B.u=0; } }
     else if(B.ph==='go'){ NUdev.visible=true; medBox.visible=true; if(pathWalk(NU,B,BS_GO,dt,1.25*slow)){ face(NU,1,0); B.ph='scanW'; B.t=0; B.fired=false; } }
-    else if(B.ph==='scanW'){ face(NU,1,0); NUdev.visible=true; medBox.visible=true; bsR.set(WRIST.x-.36,WRIST.y+.34,WRIST.z+.05); wR=1; NU.aimAt=WRIST; NU.lean=.1; on=B.t>.5&&B.t<2.0&&!OFF.wrist;
-      if(!B.fired&&B.t>1.0){ B.fired=true; if(emit('wrist',CLIN,WRIST,'Wristband scan \u00b7 patient confirmed against the record','Patient confirmed')){ wbMat.emissiveIntensity=2.2; devOk=1; } }
-      if(B.t>2.4){ B.ph='scanM'; B.t=0; B.fired=false; } }
-    else if(B.ph==='scanM'){ nx=NU.g.position.x; nz=NU.g.position.z; bsL.set(nx+.38,1.2,nz-.13); bsR.set(nx+.2,1.4,nz+.17); wR=wL=1; medBox.getWorldPosition(bsAim); NU.aimAt=bsAim; on=B.t>.6&&B.t<2.0&&!OFF.bcma;
-      if(!B.fired&&B.t>1.1){ B.fired=true; if(emit('bcma',CLIN,bsAim.clone(),'Medication scan \u00b7 matches the active order','Medication matches the order')){ flash(medBox); devOk=1; } }
-      if(B.t>2.5){ B.ph='give'; B.t=0; } }
-    else if(B.ph==='give'){ bsL.set(BED.x-.42,1.02,BED.z-.1); wL=1; NU.lean=.16*sm(B.t/.8); if(B.t>1.2) medBox.visible=false; if(B.t>2.0){ B.ph='back'; B.t=0; B.seg=0; B.u=0; } }
+    else if(B.ph==='scanW'){ face(NU,1,0); NUdev.visible=true; medBox.visible=true; bsR.set(WRIST.x-.36,WRIST.y+.34,WRIST.z+.05); wR=1; NU.aimAt=WRIST; NU.lean=.1; on=B.t>.7&&B.t<3.0&&!OFF.wrist;
+      if(!B.fired&&B.t>1.3){ B.fired=true; if(emit('wrist',CLIN,WRIST,'Wristband scan \u00b7 patient confirmed against the record','Patient confirmed')){ wbMat.emissiveIntensity=2.2; devOk=1; } }
+      if(B.t>3.6){ B.ph='scanM'; B.t=0; B.fired=false; } }
+    else if(B.ph==='scanM'){ nx=NU.g.position.x; nz=NU.g.position.z; bsL.set(nx+.38,1.2,nz-.13); bsR.set(nx+.2,1.4,nz+.17); wR=wL=1; medBox.getWorldPosition(bsAim); NU.aimAt=bsAim; on=B.t>.8&&B.t<3.0&&!OFF.bcma;
+      if(!B.fired&&B.t>1.4){ B.fired=true; if(emit('bcma',CLIN,bsAim.clone(),'Medication scan \u00b7 matches the active order','Medication matches the order')){ flash(medBox); devOk=1; } }
+      if(B.t>3.6){ B.ph='give'; B.t=0; } }
+    else if(B.ph==='give'){ bsL.set(BED.x-.42,1.02,BED.z-.1); wL=1; NU.lean=.16*sm(B.t/1.0); if(B.t>1.5) medBox.visible=false; if(B.t>2.6){ B.ph='back'; B.t=0; B.seg=0; B.u=0; } }
     else if(B.ph==='back'){ medBox.visible=false; if(pathWalk(NU,B,BS_BACK,dt,1.25*slow)){ B.ph='chart'; B.t=0; } }
     var k=Math.min(1,dt*5); NU.reach.wR+=(wR-NU.reach.wR)*k; NU.reach.wL+=(wL-NU.reach.wL)*k;
     bedOn=on&&stage===CLIN; NUcone.a.visible=NUcone.b.visible=bedOn; NUcone.a.material.opacity=.3+.08*Math.sin(clock*9); waves(NUcone,dt*slow,bedOn);
@@ -1318,11 +1318,11 @@ function initWorld(){
     var S=SS, wL=0, wR=0; S.t+=dt; SN.lean=0;
     if(S.ph==='in'){ if(pathWalk(SN,S,SS_IN,dt,1.2*slow)){ face(SN,0,1); S.ph='tap'; S.t=0; S.fired=false; } }
     else if(S.ph==='tap'){ face(SN,0,1); ssL.set(BADGE.x,BADGE.y+.07,BADGE.z-.02); wL=1; SN.lean=.14;
-      if(!S.fired&&S.t>.8){ S.fired=true; if(emit('sso',CLIN,BADGE,'Badge tap \u00b7 clinician signed on','Signed on')) badgeGlow=1; S.open=true; }
-      if(S.t>1.7){ S.ph='work'; S.t=0; } }
-    else if(S.ph==='work'){ ssL.set(SS_SPOT[0]+.2,1.14,SS_SPOT[1]+.48); ssR.set(SS_SPOT[0]-.08,1.14,SS_SPOT[1]+.48); wL=wR=1; SN.lean=.1; if(S.t>3.4){ S.ph='out'; S.t=0; S.seg=0; S.u=0; S.open=false; } }
+      if(!S.fired&&S.t>1.0){ S.fired=true; if(emit('sso',CLIN,BADGE,'Badge tap \u00b7 clinician signed on','Signed on')) badgeGlow=1; S.open=true; }
+      if(S.t>2.4){ S.ph='work'; S.t=0; } }
+    else if(S.ph==='work'){ ssL.set(SS_SPOT[0]+.2,1.14,SS_SPOT[1]+.48); ssR.set(SS_SPOT[0]-.08,1.14,SS_SPOT[1]+.48); wL=wR=1; SN.lean=.1; if(S.t>6.5){ S.ph='out'; S.t=0; S.seg=0; S.u=0; S.open=false; } }
     else if(S.ph==='out'){ if(pathWalk(SN,S,SS_OUT,dt,1.2*slow)){ S.ph='away'; S.t=0; } }
-    else if(S.ph==='away'){ face(SN,1,0); if(S.t>1.4){ S.ph='in'; S.t=0; S.seg=0; S.u=0; } }
+    else if(S.ph==='away'){ face(SN,1,0); if(S.t>1.0){ S.ph='in'; S.t=0; S.seg=0; S.u=0; } }
     var k=Math.min(1,dt*5); SN.reach.wL+=(wL-SN.reach.wL)*k; SN.reach.wR+=(wR-SN.reach.wR)*k;
     stLedM.color.copy(S.open?stGreen:COL.amber);
     badgeGlow=Math.max(0,badgeGlow-dt*1.2); badgePadM.opacity=lv[CLIN]*(OFF.sso?0:.18+.1*Math.sin(clock*3)+badgeGlow*.6);
@@ -1333,13 +1333,13 @@ function initWorld(){
   var TS={ph:'hold',t:0,n:0,fired:false,miss:false}, tsR=new V3(), tsL=new V3(), tsW=new V3(); PH.reach={R:tsR,wR:1,L:tsL,wL:1};
   function stepTray(dt,slow){
     var T=TS, e; T.t+=dt;
-    if(T.ph==='hold'){ if(T.t<dt*1.5){ T.n++; T.miss=(T.n%3===0); trayItems[5].visible=!T.miss; trayGap.material.opacity=0; } trayG.position.set(0,.22,-.36); if(T.t>1.1){ T.ph='in'; T.t=0; } }
-    else if(T.ph==='in'){ e=sm(T.t/1.0); trayG.position.set(0,.22*(1-e),-.36*(1-e)); if(T.t>1.0){ T.ph='read'; T.t=0; T.fired=false; } }
+    if(T.ph==='hold'){ if(T.t<dt*1.5){ T.n++; T.miss=(T.n%3===0); trayItems[5].visible=!T.miss; trayGap.material.opacity=0; } trayG.position.set(0,.22,-.36); if(T.t>1.4){ T.ph='in'; T.t=0; } }
+    else if(T.ph==='in'){ e=sm(T.t/1.3); trayG.position.set(0,.22*(1-e),-.36*(1-e)); if(T.t>1.3){ T.ph='read'; T.t=0; T.fired=false; } }
     else if(T.ph==='read'){ trayG.position.set(0,0,0);
-      if(!T.fired&&T.t>.5){ T.fired=true; if(emit('tray',SUP,TRAY,T.miss?'Tray read \u00b7 1 item flagged for restock':'Tray read \u00b7 kit complete',T.miss?'1 item missing':'Kit complete',T.miss?'warn':'ok',tsPop)){ trayItems.forEach(flash); trayGlow=1; for(var mi2=0;mi2<5;mi2++) flashInst(meds,(Math.random()*medList.length)|0); } else T.miss=false; }
+      if(!T.fired&&T.t>.6){ T.fired=true; if(emit('tray',SUP,TRAY,T.miss?'Tray read \u00b7 1 item flagged for restock':'Tray read \u00b7 kit complete',T.miss?'1 item missing':'Kit complete',T.miss?'warn':'ok',tsPop)){ trayItems.forEach(flash); trayGlow=1; for(var mi2=0;mi2<5;mi2++) flashInst(meds,(Math.random()*medList.length)|0); } else T.miss=false; }
       if(T.miss&&T.fired) trayGap.material.opacity=.55+.4*Math.sin(clock*8);
-      if(T.t>2.0){ T.ph='out'; T.t=0; } }
-    else if(T.ph==='out'){ e=sm(T.t/1.0); trayG.position.set(0,.22*e,-.36*e); if(T.miss) trayGap.material.opacity=.55+.4*Math.sin(clock*8); if(T.t>1.0){ T.ph='hold'; T.t=0; } }
+      if(T.t>3.4){ T.ph='out'; T.t=0; } }
+    else if(T.ph==='out'){ e=sm(T.t/1.3); trayG.position.set(0,.22*e,-.36*e); if(T.miss) trayGap.material.opacity=.55+.4*Math.sin(clock*8); if(T.t>1.3){ T.ph='hold'; T.t=0; } }
     trayG.getWorldPosition(tsW); tsR.set(tsW.x-.2,tsW.y+.1,tsW.z-.2); tsL.set(tsW.x+.2,tsW.y+.1,tsW.z-.2); PH.lean=.3*(1+trayG.position.z/.36);
     trayGlow=Math.max(0,trayGlow-dt*1.1); trayFieldM.opacity=OFF.tray?0:lv[SUP]*(.05+.03*Math.sin(clock*4)+trayGlow*.45);
   }
