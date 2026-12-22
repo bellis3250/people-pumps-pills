@@ -441,9 +441,10 @@ function initWorld(){
     x.fillStyle='#784dff'; x.fillRect(18,250,104,104); x.fillStyle='#1898ff'; x.fillRect(134,250,104,104);
     x.fillStyle='#fff'; x.font='500 16px Inter, Arial'; x.fillText('Scan badge',26,340); x.fillText('Room info',146,340);
     var t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=maxAniso; return t; }
-  function kiosk(x,y,z,ry){ var g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry||0; scene.add(g);
+  function kiosk(x,y,z,ry){ var g=new THREE.Group(); g.name='slot:kc401'; g.position.set(x,y,z); g.rotation.y=ry||0; scene.add(g);   /* body replaced by zebra-kc401.glb; the room screen stays on top of its display */
+    add(bx(.05,.6,.04),M.steel,x,y-.2,z-.04,null,true);
     add(rbx(.21,.33,.03,.012),M.black,0,0,.015,g); add(bx(.12,.2,.03),M.steelDark,0,0,-.005,g,true);
-    var sc=new THREE.Mesh(new THREE.PlaneGeometry(.18,.27),new THREE.MeshBasicMaterial({map:kioskTex(),toneMapped:false})); sc.position.set(0,0,.0312); g.add(sc);
+    var sc=new THREE.Mesh(new THREE.PlaneGeometry(.18,.27),new THREE.MeshBasicMaterial({map:kioskTex(),toneMapped:false})); sc.position.set(0,.016,.0325); sc.scale.set(.933,.993,1); g.add(sc);
     add(bx(.08,.008,.004),devLed,0,.152,.031,g,true); add(bx(.08,.008,.004),devLed,0,-.152,.031,g,true);
     var scn=add(rbx(.09,.05,.04,.01),M.black,0,-.185,.022,g); scn.rotation.x=.35; return g; }
   function scrubs(id,col,skin,hair){ return person({id:id,shirt:col,pants:col,skin:skin,hair:hair,lanyard:true}); }
@@ -460,7 +461,7 @@ function initWorld(){
   /* pharmacist in a white coat */
   var PH=person({id:'pharmacist',shirt:'#f4f4f6',pants:'#2d3b55',skin:'#8d5a3b',hair:'#151012',lanyard:true}); PH.g.position.set(-9.8,0,-5.56); face(PH,0,1); PH.armR.g.rotation.x=-.8; PH.armL.g.rotation.x=-.8;
   /* supply tech scanning bins */
-  var ST=scrubs('supply-tech','#34406b','#7a4b33','#120d0b'); face(ST,0,-1); /* the supply tech carries an RFID handheld reader, the pistol-grip kind, sized up a little so it reads from the default view */
+  var ST=scrubs('supply-tech','#34406b','#7a4b33','#120d0b'); face(ST,0,-1); /* the supply tech carries an RFID handheld (zebra-tc22r.glb), sized up a little so it reads from the default view */
   var STdev=handheld(ST.armR); STdev.scale.setScalar(1.25); var STcone=coneMesh(ST.armR,1.3,.5,COL.azure);
   /* admissions clerk and an arriving patient */
   var CL=person({id:'clerk',shirt:'#4a5a86',pants:'#1d1f25',skin:'#f0c7a5',hair:'#3a2a1e',lanyard:true}); CL.g.position.set(12.25,0,-5.05); face(CL,0,1); CL.armR.g.rotation.x=-.7; CL.armL.g.rotation.x=-.7;

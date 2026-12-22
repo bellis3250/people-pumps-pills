@@ -16,18 +16,19 @@
       ]
     },
     "handheld": {
-      "file": null,
+      "file": "zebra-tc22r.glb",
       "scale": 1,
       "rotation": [
-        0,
+        1.5708,
         0,
         0
       ],
       "offset": [
         0,
-        0,
-        0
-      ]
+        -0.06,
+        0.06
+      ],
+      "envIntensity": 0.9
     },
     "dock-portal": {
       "file": null,
@@ -222,6 +223,21 @@
         0
       ],
       "envIntensity": 0.8
+    },
+    "kc401": {
+      "file": "zebra-kc401.glb",
+      "scale": 1.25,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0,
+        0.008
+      ],
+      "envIntensity": 0.9
     }
   },
   "_models": "Zebra device models are visual reconstructions built from product photos and video frames, not Zebra CAD. Check against approved photography before publication.",

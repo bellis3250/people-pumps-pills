@@ -69,7 +69,8 @@ still resolve). Content lives in `CONTENT`, `TOURS`, `ZCOPY`, `ZPROD` and `BRK` 
 - **Characters.** The supply tech and the porter use the warehouse character, whose shirt has no torso under the vest. The vest is now
   painted as part of the scrubs instead of hidden (`scrubs()` in `src/render/characters.js`), and both wear a scrub cap (`cap`). The supply
   tech carries the pistol-grip RFID reader (`handheld()`), not the clinical handheld.
-- **Zebra device models.** `public/models/` holds four GLBs listed in `manifest.json`: `zebra-hc501.glb` (the bedside nurse's handheld),
+- **Zebra device models.** `public/models/` holds six GLBs listed in `manifest.json`: `zebra-tc22r.glb` (the supply tech's RFID handheld),
+  `zebra-kc401.glb` (the room kiosk at the patient room door, portrait with the scanner module), `zebra-hc501.glb` (the bedside nurse's handheld),
   `zebra-ds8288-hc-upright.glb` (scanner in its cradle on the pharmacy bench and admissions desk), `zebra-ds8288-hc.glb` (scanner in the
   holster on each workstation cart) and `zebra-zd411-hc.glb` (pharmacy label printer). `src/assets/modelSlots.js` swaps each into the
   group named `slot:<id>`; if a file fails to load the built stand-in stays. They are visual reconstructions from product photos and
