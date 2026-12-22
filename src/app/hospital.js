@@ -1257,7 +1257,8 @@ function initWorld(){
   /* pharmacist in a white coat */
   var PH=person({id:'pharmacist',shirt:'#f4f4f6',pants:'#2d3b55',skin:'#8d5a3b',hair:'#151012',lanyard:true}); PH.g.position.set(-9.8,0,-5.56); face(PH,0,1); PH.armR.g.rotation.x=-.8; PH.armL.g.rotation.x=-.8;
   /* supply tech scanning bins */
-  var ST=scrubs('supply-tech','#34406b','#7a4b33','#120d0b'); face(ST,0,-1); clinDevice(ST.armR); var STcone=coneMesh(ST.armR,1.3,.5,COL.azure);
+  var ST=scrubs('supply-tech','#34406b','#7a4b33','#120d0b'); face(ST,0,-1); /* the supply tech carries an RFID handheld reader, the pistol-grip kind, sized up a little so it reads from the default view */
+  var STdev=handheld(ST.armR); STdev.scale.setScalar(1.25); var STcone=coneMesh(ST.armR,1.3,.5,COL.azure);
   /* admissions clerk and an arriving patient */
   var CL=person({id:'clerk',shirt:'#4a5a86',pants:'#1d1f25',skin:'#f0c7a5',hair:'#3a2a1e',lanyard:true}); CL.g.position.set(12.25,0,-5.05); face(CL,0,1); CL.armR.g.rotation.x=-.7; CL.armL.g.rotation.x=-.7;
   var PW=person({id:'patient-wait',shirt:'#7a4b3a',pants:'#3a3f4b',skin:'#e0b08c',hair:'#3a2a1e'}); PW.g.position.set(14.5,0,-6.9); face(PW,0,1); PW.seat=[16.5,-7.16,0,-.03];
@@ -1267,6 +1268,10 @@ function initWorld(){
   var movePump=ivPump(0,0,null,0);
   /* a pump left at the end of the corridor */
   var strayPump=ivPump(19.1,2.7,null,-2.2); ao(.8,.8,19.1,2.7,.35);
+
+  /* contact shadow under each person: a soft round patch instead of the square one, which read as a dark tile on the new floors */
+  (function(){ var bt=ctex(128,128,function(g,w,h){ var gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2); gr.addColorStop(0,'rgba(0,0,0,.75)'); gr.addColorStop(.45,'rgba(0,0,0,.4)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h); });
+    scene.traverse(function(o){ if(o.isMesh && o.parent && o.parent.name && o.parent.name.indexOf('person:')===0 && o.material.map===aoTex){ o.material.map=bt; o.material.opacity=.42; o.scale.set(.9,.95,1); } }); })();
 
   /* ---------- fixed RFID readers: above two doorways, in the equipment room, in the corridor ---------- */
   var fieldMats=[];

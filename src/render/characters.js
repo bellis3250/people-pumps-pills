@@ -7,17 +7,19 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 const TEAL = 0x2f9c9e, NAVY = 0x3a4a8c, GREY = 0x8c3f52, WHITE = 0xf2f3f5, SLATE = 0x39486b, CLOG = 0xe9e9ec;
-const scrubs = (c) => [[/Shirt|Hoody|Suit/i, c], [/Pants/i, c], [/Sneakers|Boots|Shoes|Heels/i, CLOG]];
+/* Vest is painted, not hidden: on the warehouse character the shirt has no torso under the vest, so hiding it leaves holes you can see through */
+const scrubs = (c) => [[/Shirt|Hoody|Suit|Vest/i, c], [/Pants/i, c], [/Sneakers|Boots|Shoes|Heels/i, CLOG]];
 /* model files in public/models/people. move = clip while walking; stills = clips rotated through while stopped.
-   paint = [mesh name pattern, color]; hide = mesh name pattern. */
+   paint = [mesh name pattern, color]; hide = mesh name pattern; cap = colour of a scrub cap
+   (the warehouse character has no hair under the hard hat, so a cap covers the bare scalp). */
 const GOWN = 0x9cc6cf, COAT = 0xffffff;
 const ROSTER = [
   { person: 'nurse-bedside', model: 'associate', move: 'walk', stills: ['idle'], handheld: true, holdL: 'slot:med', paint: scrubs(TEAL) },
   { person: 'doctor',        model: 'shopper2',  stills: ['talk'], steth: true, tablet: true, paint: [[/Shirt/i, COAT], [/Pants/i, SLATE], [/Heels/i, 0x2a2d36]] },
   { person: 'nurse-station', model: 'shopper2',  stills: ['idle2', 'talk'], paint: scrubs(TEAL) },
   { person: 'pharmacist',    model: 'cartdance', stills: ['talk'], paint: [[/Suit/i, COAT], [/Shirt/i, 0x9fc3e8], [/Pants/i, SLATE]], hide: /Belt/i },
-  { person: 'supply-tech',   model: 'ch17',      move: 'walk', stills: ['idle2'], handheld: true, reach: [[-.2, 1.2, .4], null], paint: scrubs(NAVY), hide: /Helmet|Vest/i },
-  { person: 'transporter',   model: 'hardhat',   move: 'walk', stills: ['talk'], paint: scrubs(GREY), hide: /Helmet|Vest/i },
+  { person: 'supply-tech',   model: 'ch17',      move: 'walk', stills: ['idle2'], handheld: true, reach: [[-.2, 1.2, .4], null], paint: scrubs(NAVY), hide: /Helmet/i, cap: 0x7f9bd6 },
+  { person: 'transporter',   model: 'hardhat',   move: 'walk', stills: ['talk'], paint: scrubs(GREY), hide: /Helmet/i, cap: 0x7f9bd6 },
   { person: 'clerk',         model: 'associate', stills: ['idle2'], paint: [[/Shirt/i, 0x4a5a86], [/Pants/i, 0x23262e]] },
   { person: 'visitor',       model: 'shopper1',  move: 'walk', stills: ['stand'], stand: true },
   { person: 'patient-wait',  model: 'shopper2',  stills: ['sit'], seat: true }
@@ -112,6 +114,9 @@ export async function applyCharacters(THREE, scene, opts = {}) {
     const handR = bone(/RightHand$/), handL = bone(/LeftHand$/);
     const arms = { R: [bone(/RightArm$/), bone(/RightForeArm$/), handR, -1], L: [bone(/LeftArm$/), bone(/LeftForeArm$/), handL, 1] }, spine = bone(/Spine$/);
     const armsIK = r.reach ? [[bone(/RightArm$/), bone(/RightForeArm$/), handR, r.reach[0], -1], [bone(/LeftArm$/), bone(/LeftForeArm$/), handL, r.reach[1], 1]].filter((a) => a[0] && a[1] && a[2] && a[3]) : null;
+    if (r.cap != null) { const hb = bone(/Head$/), top = bone(/HeadTop_End$/);
+      if (hb && top) { const d = top.position.length(), cap = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, Math.PI * .56), new THREE.MeshStandardMaterial({ color: lin(r.cap), roughness: .9 }));
+        cap.scale.set(d * .44, d * .46, d * .52); cap.position.copy(top.position).multiplyScalar(.6); cap.rotation.x = -.22; cap.castShadow = true; hb.add(cap); } }
     let handBone = null, heldL = null;
     if (r.handheld && P.armR && handR) {
       handBone = handR;

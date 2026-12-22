@@ -66,6 +66,9 @@ still resolve). Content lives in `CONTENT`, `TOURS`, `ZCOPY`, `ZPROD` and `BRK` 
   as the nurse signs on and walks away.
 - **Built detail.** `det()` collects static dressing per material and `bakeDetail()` merges it into one mesh per material, so several
   hundred parts add about 40 draw calls. Use `B()`, `R()`, `Cy()` and `within()` to add more.
+- **Characters.** The supply tech and the porter use the warehouse character, whose shirt has no torso under the vest. The vest is now
+  painted as part of the scrubs instead of hidden (`scrubs()` in `src/render/characters.js`), and both wear a scrub cap (`cap`). The supply
+  tech carries the pistol-grip RFID reader (`handheld()`), not the clinical handheld.
 - **Fix.** The ambient occlusion pass drew the scene backdrop as a plane at the world origin, which showed as a dark rectangle standing
   in the corridor on high-tier machines. `src/render/pipeline.js` now removes the backdrop for that render.
 
