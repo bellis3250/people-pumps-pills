@@ -28,12 +28,14 @@ export async function loadModelSlots(THREE, scene, renderer) {
       const gltf = await loader.loadAsync(base + 'models/' + cfg.file);
       const slots = []; scene.traverse((o) => { if (o.name === 'slot:' + id) slots.push(o); });
       slots.forEach((slot) => {
-        slot.traverse((o) => { if (o.isMesh && o.material && o.material.isMeshStandardMaterial && !o.userData.keep) o.visible = false; });
+        slot.traverse((o) => { if (o.isMesh && o.material && (o.material.isMeshStandardMaterial || o.userData.standin) && !o.userData.keep) o.visible = false; });
         const m = gltf.scene.clone(true);
         m.scale.setScalar(cfg.scale || 1);
         if (cfg.rotation) m.rotation.set(...cfg.rotation);
         if (cfg.offset) m.position.set(...cfg.offset);
-        m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.envMapIntensity = cfg.envIntensity ?? .8; } });
+        m.traverse((o) => { if (o.isMesh) { o.userData.keep = true; o.castShadow = true; o.receiveShadow = true; if (o.material) { o.material.envMapIntensity = cfg.envIntensity ?? .8;
+          /* see-through parts go on the effects layer, the same as the scene's own transparent meshes */
+          if (o.material.transparent) { o.layers.set(1); o.castShadow = false; } } } });
         slot.add(m);
       });
     } catch (e) { console.warn('[s2s] model slot failed:', id, e); }

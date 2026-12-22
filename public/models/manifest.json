@@ -1,10 +1,136 @@
 {
   "_readme": "Each slot replaces a procedural stand-in. Set file to an optimized .glb in this folder (see docs/ASSETS.md). Units: metres. rotation is [x,y,z] radians.",
   "slots": {
-    "forklift":        { "file": null, "scale": 1, "rotation": [0, 0, 0], "offset": [0, 0, 0] },
-    "handheld":        { "file": null, "scale": 1, "rotation": [0, 0, 0], "offset": [0, 0, 0] },
-    "dock-portal":     { "file": null, "scale": 1, "rotation": [0, 0, 0], "offset": [0, 0, 0] },
-    "overhead-reader": { "file": null, "scale": 1, "rotation": [0, 0, 0], "offset": [0, 0, 0] },
-    "encoding-bench":  { "file": null, "scale": 1, "rotation": [0, 0, 0], "offset": [0, 0, 0] }
-  }
+    "forklift": {
+      "file": null,
+      "scale": 1,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0,
+        0
+      ]
+    },
+    "handheld": {
+      "file": null,
+      "scale": 1,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0,
+        0
+      ]
+    },
+    "dock-portal": {
+      "file": null,
+      "scale": 1,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0,
+        0
+      ]
+    },
+    "overhead-reader": {
+      "file": null,
+      "scale": 1,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0,
+        0
+      ]
+    },
+    "encoding-bench": {
+      "file": null,
+      "scale": 1,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0,
+        0
+      ]
+    },
+    "hc501": {
+      "file": "zebra-hc501.glb",
+      "scale": 1.15,
+      "rotation": [
+        0,
+        0,
+        3.14159
+      ],
+      "offset": [
+        0,
+        -0.06,
+        0.03
+      ],
+      "envIntensity": 0.7
+    },
+    "ds8288": {
+      "file": "zebra-ds8288-hc.glb",
+      "scale": 1.4,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0.123,
+        0
+      ],
+      "envIntensity": 0.7
+    },
+    "zd411": {
+      "file": "zebra-zd411-hc.glb",
+      "scale": 1.7,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "envIntensity": 0.7
+    },
+    "ds8288up": {
+      "file": "zebra-ds8288-hc-upright.glb",
+      "scale": 1.4,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "offset": [
+        0,
+        0.15,
+        0
+      ],
+      "envIntensity": 0.7
+    }
+  },
+  "_models": "Zebra device models are visual reconstructions built from product photos and video frames, not Zebra CAD. Check against approved photography before publication."
 }

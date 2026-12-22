@@ -934,8 +934,8 @@ function initWorld(){
     var f=new THREE.Mesh(bx(.76,.2,.58),trayFieldM); f.position.y=.15; g.add(f); })();
   /* label printer and bench monitor */
   var devDark=std('#2b2d33',.45,.2);
-  function printer(x,y,z,ry){ var g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry||0; scene.add(g);
-    var b=flashable(add(rbx(.26,.22,.3,.02),devDark,0,.11,0,g)); var pp=new THREE.Mesh(new THREE.PlaneGeometry(.14,.04),levPlateMat); pp.position.set(0,.17,.151); g.add(pp);
+  function printer(x,y,z,ry){ var g=new THREE.Group(); g.name='slot:zd411'; g.position.set(x,y,z); g.rotation.y=ry||0; scene.add(g);   /* replaced by zebra-zd411-hc.glb */
+    var b=flashable(add(rbx(.26,.22,.3,.02),devDark,0,.11,0,g)); var pp=new THREE.Mesh(new THREE.PlaneGeometry(.14,.04),levPlateMat); pp.position.set(0,.17,.151); pp.userData.standin=true; g.add(pp);
     add(bx(.2,.012,.08),std('#f4f2ec',.7),0,.02,.19,g,true); add(bx(.02,.02,.01),ledM,.09,.07,.151,g,true); return b; }
   var lblPrinter=printer(-7.0,.94,-4.6,0);
   function monitor(x,y,z,ry,tex){ var g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=ry||0; scene.add(g);
@@ -986,7 +986,8 @@ function initWorld(){
     add(rbx(.03,.3,.03,.01),M.readerW,0,1.25,-.18,g,true); add(rbx(.5,.32,.03,.01),M.black,0,1.5,-.18,g);
     var s=new THREE.Mesh(new THREE.PlaneGeometry(.46,.28),new THREE.MeshBasicMaterial({map:tex||ehrTex,toneMapped:false})); s.position.set(0,1.5,-.163); g.add(s); g.userData.scr=s;
     add(rbx(.34,.015,.12,.005),M.black,-.06,1.108,.08,g,true);
-    var sc=add(rbx(.05,.13,.05,.015),M.white,.24,1.17,.1,g,true); sc.rotation.z=-.3; add(rbx(.07,.05,.06,.018),M.white,.27,1.24,.1,g,true);
+    add(cyl(.042,.036,.06,14),M.readerW,.27,1.13,.1,g,true);   /* holster */
+    var sg=new THREE.Group(); sg.name='slot:ds8288'; sg.position.set(.27,1.115,.1); sg.rotation.set(0,Math.PI,-.18); g.add(sg); add(rbx(.05,.15,.05,.015),M.white,0,.075,0,sg,true); add(rbx(.07,.06,.1,.018),M.white,0,.17,.02,sg,true);
     add(rbx(.3,.12,.3,.02),M.readerW,0,.82,.02,g); ao(.9,.9,x,z,.4); return g; }
   wow(-2.3,-3.2,Math.PI,SCRN.mar); var wowScr=wow(8.4,1.9,Math.PI,SCRN.lock).userData.scr;
 
@@ -1108,7 +1109,10 @@ function initWorld(){
   keyb(-8.4,.94,-4.96,Math.PI);
   R(.3,.02,.2,.008,DM.tote,-7.72,.95,-4.48,.15); B(.2,.006,.03,M.steel,-7.7,.966,-4.42,.5);
   for(var pv=0;pv<5;pv++){ Cy(.024,.024,.065,DM.amber,-7.42+pv*.07,.975,-4.34-(pv%2)*.06); Cy(.026,.026,.016,M.white,-7.42+pv*.07,1.014,-4.34-(pv%2)*.06); }
-  within(-10.85,.94,-4.42,.3,function(){ Cy(.06,.07,.015,M.white,0,.008,0); B(.02,.16,.02,M.white,0,.09,-.02); R(.07,.06,.1,.015,M.white,0,.19,.01,0,.5); });
+  /* healthcare barcode scanner upright in its cradle; the stand-in is replaced by zebra-ds8288-hc-upright.glb */
+  function scanStand(x,y,z,ry){ var sg=new THREE.Group(); sg.name='slot:ds8288up'; sg.position.set(x,y,z); sg.rotation.y=ry||0; scene.add(sg);
+    add(rbx(.12,.03,.13,.012),M.white,0,.015,0,sg,true); add(rbx(.05,.17,.05,.015),M.white,0,.11,0,sg,true); add(rbx(.07,.06,.1,.018),M.white,0,.22,.02,sg,true); }
+  scanStand(-10.85,.94,-4.42,.3);
   R(.2,.1,.14,.01,DM.paper,-6.45,.99,-4.5); R(.2,.1,.14,.01,DM.paper,-6.45,.99,-4.34,.1);
   /* totes, a waste bin, shelf-edge label strips */
   R(.62,.32,.42,.03,DM.tote,-5.0,.16,-6.9,.1); R(.64,.03,.44,.01,DM.toteLid,-5.0,.335,-6.9,.1); R(.62,.32,.42,.03,DM.tote,-5.03,.51,-6.88,-.08); R(.64,.03,.44,.01,DM.toteLid,-5.03,.685,-6.88,-.08);
@@ -1126,7 +1130,7 @@ function initWorld(){
 
   /* ---- admissions ---- */
   B(4.62,.82,.02,DM.lam,12.6,.57,-3.992); for(var sl=0;sl<20;sl++) B(.014,.82,.008,DM.lamDark,10.4+sl*.232,.57,-3.982); B(4.7,.1,.02,DM.dark,12.6,.05,-3.99);
-  keyb(13.3,1.09,-4.74,Math.PI);
+  keyb(13.3,1.09,-4.74,Math.PI); scanStand(12.78,1.09,-4.2,-.3);
   R(.24,.012,.32,.004,DM.lamDark,11.1,1.096,-4.18,.25); B(.2,.004,.27,DM.paper,11.1,1.104,-4.18,.25); Cy(.04,.04,.1,DM.dark,10.6,1.14,-4.2); B(.008,.14,.008,DM.tote,10.6,1.2,-4.2,0,.2); B(.008,.14,.008,DM.crash,10.62,1.2,-4.19,0,-.2,.2);
   (function(){ var t=ctex(256,320,function(g,w,h){ g.fillStyle='#ffffff'; g.fillRect(0,0,w,h); var gr=g.createLinearGradient(0,0,w,0); gr.addColorStop(0,'#784dff'); gr.addColorStop(1,'#1898ff'); g.fillStyle=gr; g.fillRect(0,0,w,70); g.fillStyle='#14163f'; g.font='800 54px Inter, Arial, sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('CHECK',w/2,150); g.fillText('IN HERE',w/2,215); g.fillStyle='#5a6488'; g.font='600 22px Inter, Arial, sans-serif'; g.fillText('Have your ID ready',w/2,280); });
     decal(t,.2,.25,14.35,1.225,-4.13,0,-.18); B(.21,.26,.008,M.white,14.35,1.225,-4.137,0,-.18); B(.22,.012,.09,M.white,14.35,1.096,-4.15); })();
@@ -1226,9 +1230,9 @@ function initWorld(){
   var hcTex=new THREE.TextureLoader().load(new URL('media/hc501-front.png', (window.S2S_CONFIG&&window.S2S_CONFIG.assetBase)||document.baseURI).href); hcTex.colorSpace=THREE.SRGBColorSpace; hcTex.anisotropy=maxAniso;
   var hcFront=new THREE.MeshBasicMaterial({map:hcTex,toneMapped:false}), hcEdge=std('#2f66d0',.45), hcBack=std('#f4f4f6',.4);
   /* healthcare mobile computer: photo of the device front on a white body with the blue bumper */
-  function clinDevice(arm){ var dev=new THREE.Group(); dev.name='slot:handheld'; arm.hand.add(dev);
+  function clinDevice(arm){ var dev=new THREE.Group(); dev.name='slot:hc501'; arm.hand.add(dev);   /* replaced by public/models/zebra-hc501.glb when it loads */
     add(rbx(.092,.184,.016,.007),hcEdge,0,-.06,.03,dev); add(rbx(.084,.176,.018,.007),hcBack,0,-.06,.029,dev);
-    var scr=new THREE.Mesh(new THREE.PlaneGeometry(.086,.176),hcFront); scr.position.set(0,-.06,.0392); dev.add(scr); return dev; }
+    var scr=new THREE.Mesh(new THREE.PlaneGeometry(.086,.176),hcFront); scr.position.set(0,-.06,.0392); scr.userData.standin=true; dev.add(scr); return dev; }
   /* kiosk computer (portrait, scanner below) mounted on a wall */
   function kioskTex(){ var c=document.createElement('canvas'); c.width=256; c.height=400; var x=c.getContext('2d');
     x.fillStyle='#0b1030'; x.fillRect(0,0,256,400); x.fillStyle='#1f69ff'; x.fillRect(0,0,256,70);
@@ -1247,7 +1251,7 @@ function initWorld(){
   /* bedside nurse with a clinical handheld */
   var NU=scrubs('nurse-bedside','#2a8f96','#b98563','#1b1512'); NU.g.position.set(BED.x-1.2,0,BED.z+.2); face(NU,1,0);
   var NUdev=clinDevice(NU.armR), devOkM=new THREE.MeshBasicMaterial({map:SCRN.hhPat,transparent:true,opacity:0,toneMapped:false}), devOk=0;
-  (function(){ var o=new THREE.Mesh(new THREE.PlaneGeometry(.078,.15),devOkM); o.position.set(0,-.06,.0398); NUdev.add(o); })();
+  (function(){ var o=new THREE.Mesh(new THREE.PlaneGeometry(.078,.15),devOkM); o.position.set(0,-.06,.0398); o.rotation.z=Math.PI; o.userData.keep=true; NUdev.add(o); })();
   var NUcone=coneMesh(NU.armR,.75,.2,COL.azure); NU.armR.g.rotation.x=-1.25; NU.armL.g.rotation.x=-.5;
   var medBox=flashable(add(rbx(.09,.07,.05,.012),std('#f4f4f6',.6),0,0,0)); NU.armL.hand.add(medBox); medBox.position.set(0,0,.03); medBox.name='slot:med';
   /* doctor at the foot of the bed */
