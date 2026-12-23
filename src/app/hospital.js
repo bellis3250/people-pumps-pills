@@ -761,7 +761,9 @@ function initWorld(){
   function ao(w,d,x,z,o){ var m=new THREE.MeshBasicMaterial({map:aoTex,transparent:true,opacity:o||.6,depthWrite:false});
     var p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m); p.rotation.x=-Math.PI/2; p.position.set(x,.011,z); p.renderOrder=1; scene.add(p); return p; }
   /* softer light: a slightly lower, warmer key with a wide penumbra, so shadows read as daylight and ceiling panels, not a spotlight */
-  var aoTry=0, frameN=0; renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=true;
+  /* a visitor's browser remembers whether ambient occlusion held up last time, so a laptop that dropped it does not try again on every visit */
+  function aoMem(v){ try{ if(v===undefined) return window.localStorage.getItem('s2s-ao'); window.localStorage.setItem('s2s-ao',v); }catch(e){} return null; }
+  var aoTry=aoMem()==='0'?-1:0, aoProbe=-1, probeT=0, probeN=0, frameN=0; renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=true;
   renderer.shadowMap.type=THREE.PCFShadowMap; sun.shadow.radius=3.4; sun.intensity=1.06; sun.color.copy(C('#fff0dc'));
   scene.children.forEach(function(o){ if(o.isHemisphereLight) o.intensity*=.9; });
   function cyl(a,b,h,s){ return new THREE.CylinderGeometry(a,b,h,s||12); }
@@ -1598,12 +1600,16 @@ function initWorld(){
   }
   function tick(now){
     var rawDt=(now-last)/1000; var dt=Math.min(rawDt,.05); last=now; if(!motionPaused)clock+=dt;
-    /* frame pacing: ambient occlusion starts off and comes on once a 2.5 second window averages 51 fps or better. Once on it has to
-       hold 40 fps, or it is dropped for good. Without it, a run below 32 fps steps the pixel ratio and then the shadow map down. */
-    if(!QFORCE && rawDt<.25 && clock>5){ perfT+=rawDt; perfN++; if(perfT>2.5){ var avg=perfT/perfN; perfT=0; perfN=0;
-      if(aoTry===0 && avg<.0195){ aoTry=(HOOKS.upgrade && HOOKS.upgrade())?1:-1; slowN=0; }
+    /* frame pacing: ambient occlusion starts off and comes on once a 2.5 second window averages 51 fps or better. It then gets a
+       short trial (about a second, after the first frames settle): below 40 fps it is dropped at once. After the trial it still has
+       to hold 40 fps. Without it, a run below 32 fps steps the pixel ratio and then the shadow map down. */
+    if(!QFORCE && rawDt<.25 && aoProbe>=0){ aoProbe+=rawDt; if(aoProbe>.45){ probeT+=rawDt; probeN++; }
+      if(aoProbe>1.5 && probeN>3){ var pavg=probeT/probeN; aoProbe=-1; perfT=0; perfN=0; slowN=0;
+        if(pavg>.025){ if(HOOKS.degrade) HOOKS.degrade(); aoTry=-1; aoMem('0'); } else aoMem('1'); } }
+    else if(!QFORCE && rawDt<.25 && clock>5){ perfT+=rawDt; perfN++; if(perfT>2.5){ var avg=perfT/perfN; perfT=0; perfN=0;
+      if(aoTry===0 && avg<.0195){ aoTry=(HOOKS.upgrade && HOOKS.upgrade())?1:-1; slowN=0; if(aoTry===1){ aoProbe=0; probeT=0; probeN=0; } }
       else slowN=avg>(aoTry===1?.025:.031)?slowN+1:0;
-      if(slowN>=2){ slowN=0; if(HOOKS.degrade && HOOKS.degrade()){ aoTry=-1; } else if(curPR>1){ curPR=Math.max(1,curPR-.25); renderer.setPixelRatio(curPR); onResize(); }
+      if(slowN>=2){ slowN=0; if(HOOKS.degrade && HOOKS.degrade()){ if(aoTry===1) aoMem('0'); aoTry=-1; } else if(curPR>1){ curPR=Math.max(1,curPR-.25); renderer.setPixelRatio(curPR); onResize(); }
         else if(!shadowLow){ shadowLow=true; sun.shadow.mapSize.set(1024,1024); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } renderer.shadowMap.needsUpdate=true; } } } }
     dwell[stage]+=dt;
     if(!motionPaused){
