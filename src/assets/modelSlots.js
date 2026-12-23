@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { flattenModel } from '../render/staticBatch.js';
 
 function assetBase() {
   const c = window.S2S_CONFIG || {};
@@ -27,6 +28,9 @@ export async function loadModelSlots(THREE, scene, renderer) {
   await Promise.all(entries.map(async ([id, cfg]) => {
     try {
       const gltf = await loader.loadAsync(base + 'models/' + cfg.file);
+      /* one mesh per surface finish instead of one per part: far fewer draw calls for the same model */
+      const rc = (window.S2S_CONFIG && window.S2S_CONFIG.render) || {};
+      if (rc.batch !== false && cfg.flatten !== false) flattenModel(THREE, gltf.scene);
       const slots = []; scene.traverse((o) => { if (o.name === 'slot:' + id) slots.push(o); });
       slots.forEach((slot) => {
         slot.traverse((o) => { if (o.isMesh && o.material && (o.material.isMeshStandardMaterial || o.userData.standin) && !o.userData.keep) o.visible = false; });
@@ -36,7 +40,7 @@ export async function loadModelSlots(THREE, scene, renderer) {
         m.scale.setScalar(cfg.scale || 1);
         if (cfg.rotation) m.rotation.set(...cfg.rotation);
         if (cfg.offset) m.position.set(...cfg.offset);
-        m.traverse((o) => { if (o.isMesh) { o.userData.keep = true; o.castShadow = true; o.receiveShadow = true; if (o.material) { o.material.envMapIntensity = cfg.envIntensity ?? .8;
+        m.traverse((o) => { if (o.isMesh) { o.userData.keep = true; o.castShadow = cfg.shadow !== false; o.receiveShadow = true; if (o.material) { o.material.envMapIntensity = cfg.envIntensity ?? .8;
           /* see-through parts go on the effects layer, the same as the scene's own transparent meshes */
           if (o.material.transparent) { o.layers.set(1); o.castShadow = false; } } } });
         slot.add(m);
