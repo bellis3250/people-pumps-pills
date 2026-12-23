@@ -98,3 +98,28 @@ scan is recorded, amber (`MISSPOP`) when that scan point is switched off.
 The scene drives characters through five properties on a person (`src/render/characters.js` reads them every frame):
 `reach` (send a hand to a point in the world, two-bone IK), `lean` (bend forward at the spine), `fade` (0 to 1), `aimAt` (point the handheld's beam at a world position), and `expose`
 (publish the hand and wrist positions back to the scene). Any new moment can be built from those plus a walking path.
+
+## First view, frame rate and device cards (v0.18)
+
+**First view.** The page opens straight on the Supply chain side with the scene running, the "What you are seeing" caption and
+a "Take the guided tour" button. The tour starts only when a visitor asks. `SETTINGS.introOnLoad` (in `build/partA.js`) brings
+the side chooser back; `?kiosk=1` always shows it. Send clinical audiences to `#clinical`; `#tour` still starts the tour.
+
+**Frame rate.** A frame used to cost about 920 draw calls (about 2,550 with ambient occlusion). It now costs about 400
+(about 840 with ambient occlusion), for the same picture:
+
+- `src/render/staticBatch.js` merges the scene's opaque meshes that do not move into about 26 meshes, with each part's colour
+  written per vertex. The originals stay in the scene on a hidden layer and are checked after every frame; one that moves, hides
+  or changes material is taken back out of its batch before the next frame. `flattenModel()` does the same inside each loaded
+  model. `S2S_CONFIG.render.batch = false` turns both off.
+- Ambient occlusion starts off. The loop turns it on once a 2.5 second window averages 51 frames per second or better, and drops
+  it for good if it then falls below 40. `?q=high` or `S2S_CONFIG.render.ao = true` turns it on from the first frame.
+- Shadows are redrawn every other frame, and only once a frame (three redraws them on every pass by default).
+- Supply bins and medication boxes use one bevel segment instead of three.
+- Pill bottles and vials no longer cast shadows (`"shadow": false` in `public/models/manifest.json`).
+
+`?debug=1` shows the quality badge and puts batch counts on `window.__hcBatch`.
+
+**Device cards** now list the devices shown in the scene: the pharmacy label printer card lists the ZD411-HC, the tray station
+and badge reader cards list the DS8288-HC. The admissions wristband printer is still a generic shape; its card lists the
+ZQ610 Plus-HC and OmniBand from the healthcare landing page.
