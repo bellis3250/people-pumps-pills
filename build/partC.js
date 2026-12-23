@@ -5,6 +5,7 @@ function initWorld(){
 //@@ 923-923
 //@@ 946-958
   /* softer light: a slightly lower, warmer key with a wide penumbra, so shadows read as daylight and ceiling panels, not a spotlight */
+  var aoTry=0, frameN=0; renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=true;
   renderer.shadowMap.type=THREE.PCFShadowMap; sun.shadow.radius=3.4; sun.intensity=1.06; sun.color.copy(C('#fff0dc'));
   scene.children.forEach(function(o){ if(o.isHemisphereLight) o.intensity*=.9; });
   function cyl(a,b,h,s){ return new THREE.CylinderGeometry(a,b,h,s||12); }
@@ -130,7 +131,9 @@ function initWorld(){
     LV.forEach(function(y){ add(bx(X1-X0+.1,.03,.5),M.deck,(X0+X1)/2,y,Z);
       for(var x2=X0+.25;x2<X1-.1;x2+=.36){ if(sr()<.08) continue; binList.push({x:x2,y:y+.11,z:Z+.02,col:binCols[(sr()*binCols.length)|0]}); } });
     ao(8,1.2,(X0+X1)/2,Z,.5); })();
-  var bins=makeInst(rbx(.3,.19,.36,.02), std('#ffffff',.6), binList);
+  /* bins and medication boxes are a few pixels across and there are hundreds of them: one bevel segment is plenty */
+  function rbxLow(w,h,d,r){ return THREE.RoundedBoxGeometry ? new THREE.RoundedBoxGeometry(w,h,d,1,r) : bx(w,h,d); }
+  var bins=makeInst(rbxLow(.3,.19,.36,.02), std('#ffffff',.6), binList);
   /* bin labels */
   (function(){ var lm=new THREE.InstancedMesh(new THREE.PlaneGeometry(.14,.07), std('#f6f6f3',.7), binList.length);
     binList.forEach(function(b,i){ dummy.position.set(b.x,b.y-.03,b.z+.182); dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1); dummy.updateMatrix(); lm.setMatrixAt(i,dummy.matrix); }); scene.add(lm); })();
@@ -163,7 +166,7 @@ function initWorld(){
     LV.forEach(function(y){ add(bx(X1-X0,.025,.4),M.white,(X0+X1)/2,y,Z);
       for(var x2=X0+.14;x2<X1-.1;x2+=.17){ if(sr()<.1) continue; medList.push({x:x2,y:y+.075,z:Z+.08,col:medCols[(sr()*medCols.length)|0]}); } });
     ao(8,1,(X0+X1)/2,Z,.45); })();
-  var meds=makeInst(rbx(.13,.13,.1,.012), std('#ffffff',.6), medList);
+  var meds=makeInst(rbxLow(.13,.13,.1,.012), std('#ffffff',.6), medList);
   add(rbx(5.6,.9,.85,.03),M.counter,-8.6,.45,-4.6); add(rbx(5.7,.04,.95,.015),M.top,-8.6,.92,-4.6); ao(6.4,1.6,-8.6,-4.6,.5);
   /* RFID tray station on the bench */
   var TRAY=new V3(-9.8,.94,-4.6), trayItems=[], trayG=null, trayGap=null;
@@ -610,6 +613,7 @@ function initWorld(){
 
   /* ---------- camera focus ---------- */
   window.__hcFly=function(x,y,z,zoom){ flyTo([x,y,z],zoom,.3); };
+  if(/[?&]debug=1/.test(location.search)) window.__hcDbg={scene:scene,renderer:renderer,camera:camera,hooks:HOOKS};
   var STAGECAM=[{t:[-9.5,1,-2.9],z:1.5},{t:[6.2,1,-3.0],z:1.62}];
   var FOCUS={all:{t:[-1,1,-2.3],z:1.02}, admit:{t:[12.6,1,-4.4],z:2.5}, room:{t:[1.8,1,-5.2],z:2.3}, pharm:{t:[-8.6,1,-4.9],z:2.5}, supply:{t:[-17.4,1,-4.8],z:2.3}, hall:{t:[1.5,1,1.2],z:1.8},
              roomHero:{t:[BED.x+.5,1.0,BED.z],z:3.6,p:1.08,a:.8}, roomMed:{t:[BED.x+.5,1.0,BED.z],z:3.6,p:1.08,a:.8}, station:{t:[8.3,1.1,1.5],z:3.2,p:1.05,a:.7}, door:{t:[DR.room.x-1.5,1.2,DZ+.6],z:2.3}};
@@ -751,9 +755,13 @@ function initWorld(){
   }
   function tick(now){
     var rawDt=(now-last)/1000; var dt=Math.min(rawDt,.05); last=now; if(!motionPaused)clock+=dt;
-    if(!QFORCE && rawDt<.25 && clock>5){ perfT+=rawDt; perfN++; if(perfT>2.5){ var avg=perfT/perfN; perfT=0; perfN=0; slowN=avg>.031?slowN+1:0;
-      if(slowN>=2){ slowN=0; if(HOOKS.degrade && HOOKS.degrade()){ } else if(curPR>1){ curPR=Math.max(1,curPR-.25); renderer.setPixelRatio(curPR); onResize(); }
-        else if(!shadowLow){ shadowLow=true; sun.shadow.mapSize.set(1024,1024); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } } } }
+    /* frame pacing: ambient occlusion starts off and comes on once a 2.5 second window averages 51 fps or better. Once on it has to
+       hold 40 fps, or it is dropped for good. Without it, a run below 32 fps steps the pixel ratio and then the shadow map down. */
+    if(!QFORCE && rawDt<.25 && clock>5){ perfT+=rawDt; perfN++; if(perfT>2.5){ var avg=perfT/perfN; perfT=0; perfN=0;
+      if(aoTry===0 && avg<.0195){ aoTry=(HOOKS.upgrade && HOOKS.upgrade())?1:-1; slowN=0; }
+      else slowN=avg>(aoTry===1?.025:.031)?slowN+1:0;
+      if(slowN>=2){ slowN=0; if(HOOKS.degrade && HOOKS.degrade()){ aoTry=-1; } else if(curPR>1){ curPR=Math.max(1,curPR-.25); renderer.setPixelRatio(curPR); onResize(); }
+        else if(!shadowLow){ shadowLow=true; sun.shadow.mapSize.set(1024,1024); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } renderer.shadowMap.needsUpdate=true; } } } }
     dwell[stage]+=dt;
     if(!motionPaused){
     if(tourOn){
@@ -820,6 +828,8 @@ function initWorld(){
       camera.position.add(tmpV2); target.copy(tmpV); setZ(tween.z0+(tween.z1-tween.z0)*e); if(tween.p1!=null){ _sph.setFromVector3(tmpV2.subVectors(camera.position,target)); _sph.phi=tween.p0+(tween.p1-tween.p0)*e; if(tween.th1!=null) _sph.theta=tween.th0+(tween.th1-tween.th0)*e; camera.position.copy(target).add(tmpV2.setFromSpherical(_sph)); } if(tween.t>=1) tween=null; }
     if(controls) controls.update(); else camera.lookAt(target);
 
+    /* shadows are redrawn on every other frame, and only once a frame however many passes the pipeline draws */
+    if(((frameN++)&1)===0) renderer.shadowMap.needsUpdate=true;
     if(HOOKS.render) HOOKS.render(); else renderer.render(scene,camera);
 
     /* overlays */

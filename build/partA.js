@@ -28,6 +28,7 @@ var SETTINGS = {
     ds8288: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B908afc71-f9d6-428b-9cf9-93c82430984f%7D_400x400_Zebra_DS8288-HC.png',
     ds8208: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B433140ec-67af-4008-a471-886a3b5114a4%7D_ds8208-hc-photography-website-render-utility-back-right-400-transparent.png',
     ds55: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7Bc58dfd0d-74e4-4c1b-b12e-948dcaa526dd%7D_400x400-Zebra-HC_0003_ds55-labs-presentation-mount-photography-website-right-3x2-3600.png',
+    zd411: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7Bf4b5ba04-3cb5-49bc-892a-9c680fc09336%7D_400x400_Zebra_ZD411-HC.png',
     zq610: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B99ef16dd-eab0-4e11-b39e-1a006ee48e43%7D_400x400-Zebra-HC_0007_zq610-plus-hc-front-photography-website-3x2-3600x2400.png',
     omniband: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B22bda1e7-c75c-472f-ad60-eb0e10b00cae%7D_400x400-Zebra-HC_0001_omniband-wristband-photography-website-4x3-800.jpg.imgw.1200.1200.png',
     tc22r: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B0911c4df-5f8c-48b5-9061-961ad7191d0e%7D_TC22R-v2-transparent.png',
@@ -70,7 +71,7 @@ var SETTINGS = {
   campaign: 'hc-people-pumps-pills',
   showPlaceholders: true,     /* set false at launch to hide modules still missing inputs */
   showCaptureSummary: false,  /* true shows visitors the engagement data captured (internal demo only) */
-  introOnLoad: true
+  introOnLoad: false          /* false opens straight on the Supply chain side with the scene running; true shows the side chooser first (a kiosk always shows it) */
 };
 //@@ 75-88
 var A = SETTINGS.assets;
@@ -271,6 +272,7 @@ var PROD={
   ds8288:{n:'Zebra DS8288-HC',r:'Handheld and hands-free healthcare scanner'},
   ds8208:{n:'Zebra DS8208-HC',r:'Corded healthcare scanner'},
   ds55:{n:'Zebra DS55 Series Labs',r:'Fixed mount scanner for labs and pharmacy'},
+  zd411:{n:'Zebra ZD411-HC',r:'2-inch healthcare desktop label printer'},
   zq610:{n:'Zebra ZQ610 Plus-HC',r:'Mobile wristband and label printer'},
   omniband:{n:'Zebra OmniBand',r:'Patient wristbands'},
   tc22r:{n:'Zebra TC22R',r:'Handheld RFID reader'},
@@ -289,12 +291,12 @@ function prodHTML(k,extra){ var p=PROD[k], src=SETTINGS.products[k], url=SETTING
   return '<div class="prod">'+pic+'<div><b>'+name+(extra?'<em>'+extra+'</em>':'')+'</b><span>'+p.r+'</span></div></div>'; }
 function setProd(list){ var el=$('card-prod'); var h=(list||[]).map(function(k){return prodHTML(k);}).join(''); el.innerHTML=h; el.hidden=!h; }
 var ZPROD={admit:{1:['zq610','omniband','kc401'],d:['zq610','omniband']}, hall:{0:['fxr90','rfidlabels'],1:['sso','hc50']}, room:{0:['rfidlabels','fxr90'],1:['hc501','hc50','ds8288','omniband']},
-           pharm:{0:['rfidTray','ds55','zt411r'],d:['ds55','zq610']}, supply:{0:['fxr90','tc22r','rfd40','rfidlabels'],d:['rfidlabels']}, sys:{d:[]}};
+           pharm:{0:['rfidTray','ds8288','zt411r'],d:['ds8288','zd411']}, supply:{0:['fxr90','tc22r','rfd40','rfidlabels'],d:['rfidlabels']}, sys:{d:[]}};
 function zprod(k){ var z=ZPROD[k]; return z[stage]||z.d||[]; }
 var PH=SETTINGS.photos;
 var ZIMG={hall:{1:PH.mobility}, room:{0:PH.pump,1:PH.bedscan}, pharm:{0:PH.label}, supply:{0:PH.carts}};
 function zimg(k){ var z=ZIMG[k]; return (z&&z[stage])||null; }
-var GEAR=[['fxr90','tc22r','rfd40','rfidlabels','zt411r'],['hc501','hc50','ds8288','zq610','omniband','kc401']];
+var GEAR=[['fxr90','tc22r','rfd40','rfidlabels','zt411r'],['hc501','hc50','ds8288','zd411','zq610','omniband','kc401']];
 function renderGear(){ var el=$('c-gear'); if(!el) return; el.innerHTML=GEAR[stage].map(function(g){ return prodHTML(g); }).join(''); }
 var HW={
  wb:{label:'Wristband printer',k:'Admissions, the hardware',h:'Wristband printing at the desk',
@@ -302,7 +304,7 @@ var HW={
    i:'Mobile wristband printer and wristbands',prod:['zq610','omniband']},
  sso:{label:'Badge reader',k:'Shared workstation, the hardware',h:'Badge tap sign-on',
    p:'A reader on the workstation lets a clinician sign on with a badge tap. The same badge can unlock shared handhelds, so every scan is tied to the person who made it.',
-   i:'Badge readers on workstations and shared devices',prod:['sso','hc50']},
+   i:'Badge readers on workstations and shared devices',prod:['sso','ds8288','hc50']},
  kiosk:{label:'Room kiosk',k:'Patient room door, the hardware',h:'A kiosk computer at the door',
    p:'A mounted kiosk computer outside the room shows room status at a glance. With its built-in scanner, staff can scan a badge on the way in, and the same device can serve check-in at admissions.',
    i:'Wall-mounted kiosk computer with scanner',prod:['kc401','et401']},
@@ -314,10 +316,10 @@ var HW={
    i:'Asset tags plus one room reader',prod:['rfidlabels','fxr90','tc22r']},
  tray:{label:'Tray station',k:'Pharmacy, the hardware',h:'RFID medication tray station',
    p:'A tray of tagged medications is placed in the station and read in one pass. The application compares what was read to the kit list.',
-   i:'RFID tray station on the pharmacy bench',prod:['rfidTray','ds55']},
+   i:'RFID tray station on the pharmacy bench',prod:['rfidTray','ds8288']},
  lbl:{label:'Label printer',k:'Pharmacy, the hardware',h:'Medication label printing',
    p:'Labels printed in pharmacy have to scan at the bedside. Matching printer, label material and scanner is part of the work.',
-   i:'Healthcare label printer',prod:['zq610','zt411r']}
+   i:'Healthcare label printer',prod:['zd411','zt411r']}
 };
 function cardBase(){ $('card-zc').hidden=true; $('card-inst').hidden=false; $('tnav').hidden=true; $('thint').hidden=true; $('card-bar').hidden=true; setCardImg(null); $('card').hidden=false; $('now').hidden=true; }
 function showHW(k){
