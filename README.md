@@ -112,8 +112,10 @@ the side chooser back; `?kiosk=1` always shows it. Send clinical audiences to `#
   written per vertex. The originals stay in the scene on a hidden layer and are checked after every frame; one that moves, hides
   or changes material is taken back out of its batch before the next frame. `flattenModel()` does the same inside each loaded
   model. `S2S_CONFIG.render.batch = false` turns both off.
-- Ambient occlusion starts off. The loop turns it on once a 2.5 second window averages 51 frames per second or better, and drops
-  it for good if it then falls below 40. `?q=high` or `S2S_CONFIG.render.ao = true` turns it on from the first frame.
+- Ambient occlusion starts off. The loop turns it on once a 2.5 second window averages 51 frames per second or better, gives it
+  a trial of about a second, and drops it if it runs below 40. The browser remembers the result (`localStorage` key `s2s-ao`),
+  so a laptop that dropped it does not try again on the next visit. `?q=high` or `S2S_CONFIG.render.ao = true` turns it on
+  from the first frame.
 - Shadows are redrawn every other frame, and only once a frame (three redraws them on every pass by default).
 - Supply bins and medication boxes use one bevel segment instead of three.
 - Pill bottles and vials no longer cast shadows (`"shadow": false` in `public/models/manifest.json`).
