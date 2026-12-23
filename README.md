@@ -113,7 +113,7 @@ the side chooser back; `?kiosk=1` always shows it. Send clinical audiences to `#
   or changes material is taken back out of its batch before the next frame. `flattenModel()` does the same inside each loaded
   model. `S2S_CONFIG.render.batch = false` turns both off.
 - Ambient occlusion starts off. The loop turns it on once a 2.5 second window averages 51 frames per second or better, gives it
-  a trial of about a second, and drops it if it runs below 40. The browser remembers the result (`localStorage` key `s2s-ao`),
+  a trial of about a second, and drops it if it runs below 50 (measured on a Radeon 780M laptop: 60 without it, about 42 with it). The browser remembers the result (`localStorage` key `s2s-ao`),
   so a laptop that dropped it does not try again on the next visit. `?q=high` or `S2S_CONFIG.render.ao = true` turns it on
   from the first frame.
 - Shadows are redrawn every other frame, and only once a frame (three redraws them on every pass by default).
