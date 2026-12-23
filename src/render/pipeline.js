@@ -8,6 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
 import { loadModelSlots } from '../assets/modelSlots.js';
 import { applyCharacters } from './characters.js';
+import { createStaticBatcher, VISIBLE_MASK } from './staticBatch.js';
 
 /* CC0 HDRI from Poly Haven (via @pmndrs/assets). Vite fingerprints it and resolves it relative to the bundle. */
 const HDRI_URL = new URL('../assets/hdri/warehouse.exr', import.meta.url).href;
@@ -23,7 +24,11 @@ function backdrop(THREE) {
 
 export function createRenderHooks(THREE) {
   const cfg = (window.S2S_CONFIG && window.S2S_CONFIG.render) || {};
-  let ctx = null, composer = null, aoOn = false, depthOnly = null, charTick = null, lastT = 0;
+  let ctx = null, composer = null, aoOn = false, aoReady = false, aoDropped = false, aoBackdrop = null, depthOnly = null, charTick = null, lastT = 0, batcher = null;
+  /* Ambient occlusion triples the draw calls, so it starts off and the app turns it on once frames are running fast (upgrade()).
+     A forced tier (?q=high), render.lock or render.ao = true turn it on from the first frame. */
+  const aoFromStart = cfg.lock === true || cfg.ao === true || /[?&]q=high\b/i.test(location.search);
+  function setAO(on, why) { aoOn = on; ctx.scene.background = on ? aoBackdrop : null; status.ao = on ? 'GTAO + MSAA' : (why || 'standby'); show(); }
   /* Transparent effects (RF fields, read dots, zone tints, shrink wrap) live on layer 1 and are drawn straight to the
      canvas after the AO pass, over a depth pre-pass, so they keep their exact look and still sit behind shelving. */
   const FX = 1;
@@ -66,25 +71,29 @@ export function createRenderHooks(THREE) {
       gtao.renderOverride = (...a) => { const bg = scene.background; scene.background = null; try { aoOverride(...a); } finally { scene.background = bg; } };
       composer.addPass(gtao);
       composer.addPass(new OutputPass());
-      if (cfg.backdrop !== false) scene.background = backdrop(THREE);
+      aoBackdrop = cfg.backdrop !== false ? backdrop(THREE) : null;
       depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false });
-      aoOn = true; status.ao = 'GTAO + MSAA'; show();
+      aoReady = true; setAO(aoFromStart);
     },
     render() {
       const { renderer, scene, camera } = ctx;
       const now = performance.now(); if (charTick) charTick(Math.min(.05, lastT ? (now - lastT) / 1000 : 0)); lastT = now;
-      if (!aoOn) { camera.layers.enableAll(); renderer.render(scene, camera); return; }
+      if (!aoOn) { camera.layers.mask = VISIBLE_MASK; renderer.render(scene, camera); if (batcher) batcher.update(); return; }
       camera.layers.set(0); composer.render();
       const ac = renderer.autoClear, bg = scene.background; renderer.autoClear = false; scene.background = null;
       renderer.setRenderTarget(null); renderer.clearDepth();
       scene.overrideMaterial = depthOnly; renderer.render(scene, camera); scene.overrideMaterial = null;
       camera.layers.set(FX); renderer.render(scene, camera);
-      camera.layers.enableAll(); scene.background = bg; renderer.autoClear = ac;
+      camera.layers.mask = VISIBLE_MASK; scene.background = bg; renderer.autoClear = ac;
+      if (batcher) batcher.update();
     },
     resize(w, h) { if (composer) composer.setSize(w, h); },
-    degrade() { if (cfg.lock) return true; if (aoOn) { aoOn = false; ctx.scene.background = null; status.ao = 'dropped (slow frames)'; show(); return true; } show(); return false; },
+    degrade() { if (cfg.lock) return true; if (aoOn) { aoDropped = true; setAO(false, 'dropped (slow frames)'); return true; } show(); return false; },
+    /* the app calls this once frames are running fast; false means there is nothing to turn on */
+    upgrade() { if (!aoReady || aoOn || aoDropped) return false; setAO(true); return true; },
     ready(c) {
-      tagLayers(c.scene); c.camera.layers.enableAll();
+      tagLayers(c.scene); c.camera.layers.mask = VISIBLE_MASK;
+      if (cfg.batch !== false) { batcher = createStaticBatcher(THREE, c.scene, { debug }); if (debug) window.__hcBatch = batcher.stats; }
       loadModelSlots(THREE, c.scene, c.renderer).catch(() => {});
       if (c.tier !== 'low') {
         const assetBase = (window.S2S_CONFIG && window.S2S_CONFIG.assetBase) || new URL('./', import.meta.env.DEV ? location.href : import.meta.url).href;
