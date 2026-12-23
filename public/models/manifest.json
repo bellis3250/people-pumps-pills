@@ -207,7 +207,8 @@
         0,
         0
       ],
-      "envIntensity": 0.8
+      "envIntensity": 0.8,
+      "shadow": false
     },
     "vials": {
       "file": "prop-vials.glb",
@@ -222,7 +223,8 @@
         0,
         0
       ],
-      "envIntensity": 0.8
+      "envIntensity": 0.8,
+      "shadow": false
     },
     "kc401": {
       "file": "zebra-kc401.glb",
