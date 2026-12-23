@@ -1601,14 +1601,14 @@ function initWorld(){
   function tick(now){
     var rawDt=(now-last)/1000; var dt=Math.min(rawDt,.05); last=now; if(!motionPaused)clock+=dt;
     /* frame pacing: ambient occlusion starts off and comes on once a 2.5 second window averages 51 fps or better. It then gets a
-       short trial (about a second, after the first frames settle): below 40 fps it is dropped at once. After the trial it still has
-       to hold 40 fps. Without it, a run below 32 fps steps the pixel ratio and then the shadow map down. */
+       short trial (about a second, after the first frames settle): below 50 fps it is dropped at once. After the trial it still has
+       to hold about 47 fps, so it only stays where it costs nothing a visitor would notice. Without it, a run below 32 fps steps the pixel ratio and then the shadow map down. */
     if(!QFORCE && rawDt<.25 && aoProbe>=0){ aoProbe+=rawDt; if(aoProbe>.45){ probeT+=rawDt; probeN++; }
       if(aoProbe>1.5 && probeN>3){ var pavg=probeT/probeN; aoProbe=-1; perfT=0; perfN=0; slowN=0;
-        if(pavg>.025){ if(HOOKS.degrade) HOOKS.degrade(); aoTry=-1; aoMem('0'); } else aoMem('1'); } }
+        if(pavg>.020){ if(HOOKS.degrade) HOOKS.degrade(); aoTry=-1; aoMem('0'); } else aoMem('1'); } }
     else if(!QFORCE && rawDt<.25 && clock>5){ perfT+=rawDt; perfN++; if(perfT>2.5){ var avg=perfT/perfN; perfT=0; perfN=0;
       if(aoTry===0 && avg<.0195){ aoTry=(HOOKS.upgrade && HOOKS.upgrade())?1:-1; slowN=0; if(aoTry===1){ aoProbe=0; probeT=0; probeN=0; } }
-      else slowN=avg>(aoTry===1?.025:.031)?slowN+1:0;
+      else slowN=avg>(aoTry===1?.0215:.031)?slowN+1:0;
       if(slowN>=2){ slowN=0; if(HOOKS.degrade && HOOKS.degrade()){ if(aoTry===1) aoMem('0'); aoTry=-1; } else if(curPR>1){ curPR=Math.max(1,curPR-.25); renderer.setPixelRatio(curPR); onResize(); }
         else if(!shadowLow){ shadowLow=true; sun.shadow.mapSize.set(1024,1024); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } renderer.shadowMap.needsUpdate=true; } } } }
     dwell[stage]+=dt;
