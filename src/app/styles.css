@@ -661,3 +661,5 @@ html.s2s, html.s2s body, #s2s-root{height:100%;margin:0}
 .scanpop i{width:17px;height:17px;border-radius:50%;background:#53d769;color:#04240f;font:700 11px/17px var(--body-f);text-align:center;font-style:normal;flex:none}
 .scanpop.miss,.scanpop.warn{background:rgba(58,33,4,.96);border-color:rgba(255,181,71,.85)}
 .scanpop.miss i,.scanpop.warn i{background:#ffb547;color:#2b1700}
+/* phones: the caption is the first thing a visitor reads now that the page opens on the scene, so stack its label above the text */
+@media (max-width:760px){ .now{flex-wrap:wrap;gap:2px 10px;font-size:13px} .now b{order:1} .now-q{order:2} .now span{order:3;flex:1 1 100%} }

@@ -28,6 +28,7 @@ var SETTINGS = {
     ds8288: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B908afc71-f9d6-428b-9cf9-93c82430984f%7D_400x400_Zebra_DS8288-HC.png',
     ds8208: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B433140ec-67af-4008-a471-886a3b5114a4%7D_ds8208-hc-photography-website-render-utility-back-right-400-transparent.png',
     ds55: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7Bc58dfd0d-74e4-4c1b-b12e-948dcaa526dd%7D_400x400-Zebra-HC_0003_ds55-labs-presentation-mount-photography-website-right-3x2-3600.png',
+    zd411: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7Bf4b5ba04-3cb5-49bc-892a-9c680fc09336%7D_400x400_Zebra_ZD411-HC.png',
     zq610: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B99ef16dd-eab0-4e11-b39e-1a006ee48e43%7D_400x400-Zebra-HC_0007_zq610-plus-hc-front-photography-website-3x2-3600x2400.png',
     omniband: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B22bda1e7-c75c-472f-ad60-eb0e10b00cae%7D_400x400-Zebra-HC_0001_omniband-wristband-photography-website-4x3-800.jpg.imgw.1200.1200.png',
     tc22r: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B0911c4df-5f8c-48b5-9061-961ad7191d0e%7D_TC22R-v2-transparent.png',
@@ -70,7 +71,7 @@ var SETTINGS = {
   campaign: 'hc-people-pumps-pills',
   showPlaceholders: true,     /* set false at launch to hide modules still missing inputs */
   showCaptureSummary: false,  /* true shows visitors the engagement data captured (internal demo only) */
-  introOnLoad: true
+  introOnLoad: false          /* false opens straight on the Supply chain side with the scene running; true shows the side chooser first (a kiosk always shows it) */
 };
 (function merge(a,b){ for(var k in b){ if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object') merge(a[k],b[k]); else a[k]=b[k]; } })(SETTINGS, window.S2S_CONFIG||{});
 var A = SETTINGS.assets;
@@ -302,6 +303,7 @@ var PROD={
   ds8288:{n:'Zebra DS8288-HC',r:'Handheld and hands-free healthcare scanner'},
   ds8208:{n:'Zebra DS8208-HC',r:'Corded healthcare scanner'},
   ds55:{n:'Zebra DS55 Series Labs',r:'Fixed mount scanner for labs and pharmacy'},
+  zd411:{n:'Zebra ZD411-HC',r:'2-inch healthcare desktop label printer'},
   zq610:{n:'Zebra ZQ610 Plus-HC',r:'Mobile wristband and label printer'},
   omniband:{n:'Zebra OmniBand',r:'Patient wristbands'},
   tc22r:{n:'Zebra TC22R',r:'Handheld RFID reader'},
@@ -320,12 +322,12 @@ function prodHTML(k,extra){ var p=PROD[k], src=SETTINGS.products[k], url=SETTING
   return '<div class="prod">'+pic+'<div><b>'+name+(extra?'<em>'+extra+'</em>':'')+'</b><span>'+p.r+'</span></div></div>'; }
 function setProd(list){ var el=$('card-prod'); var h=(list||[]).map(function(k){return prodHTML(k);}).join(''); el.innerHTML=h; el.hidden=!h; }
 var ZPROD={admit:{1:['zq610','omniband','kc401'],d:['zq610','omniband']}, hall:{0:['fxr90','rfidlabels'],1:['sso','hc50']}, room:{0:['rfidlabels','fxr90'],1:['hc501','hc50','ds8288','omniband']},
-           pharm:{0:['rfidTray','ds55','zt411r'],d:['ds55','zq610']}, supply:{0:['fxr90','tc22r','rfd40','rfidlabels'],d:['rfidlabels']}, sys:{d:[]}};
+           pharm:{0:['rfidTray','ds8288','zt411r'],d:['ds8288','zd411']}, supply:{0:['fxr90','tc22r','rfd40','rfidlabels'],d:['rfidlabels']}, sys:{d:[]}};
 function zprod(k){ var z=ZPROD[k]; return z[stage]||z.d||[]; }
 var PH=SETTINGS.photos;
 var ZIMG={hall:{1:PH.mobility}, room:{0:PH.pump,1:PH.bedscan}, pharm:{0:PH.label}, supply:{0:PH.carts}};
 function zimg(k){ var z=ZIMG[k]; return (z&&z[stage])||null; }
-var GEAR=[['fxr90','tc22r','rfd40','rfidlabels','zt411r'],['hc501','hc50','ds8288','zq610','omniband','kc401']];
+var GEAR=[['fxr90','tc22r','rfd40','rfidlabels','zt411r'],['hc501','hc50','ds8288','zd411','zq610','omniband','kc401']];
 function renderGear(){ var el=$('c-gear'); if(!el) return; el.innerHTML=GEAR[stage].map(function(g){ return prodHTML(g); }).join(''); }
 var HW={
  wb:{label:'Wristband printer',k:'Admissions, the hardware',h:'Wristband printing at the desk',
@@ -333,7 +335,7 @@ var HW={
    i:'Mobile wristband printer and wristbands',prod:['zq610','omniband']},
  sso:{label:'Badge reader',k:'Shared workstation, the hardware',h:'Badge tap sign-on',
    p:'A reader on the workstation lets a clinician sign on with a badge tap. The same badge can unlock shared handhelds, so every scan is tied to the person who made it.',
-   i:'Badge readers on workstations and shared devices',prod:['sso','hc50']},
+   i:'Badge readers on workstations and shared devices',prod:['sso','ds8288','hc50']},
  kiosk:{label:'Room kiosk',k:'Patient room door, the hardware',h:'A kiosk computer at the door',
    p:'A mounted kiosk computer outside the room shows room status at a glance. With its built-in scanner, staff can scan a badge on the way in, and the same device can serve check-in at admissions.',
    i:'Wall-mounted kiosk computer with scanner',prod:['kc401','et401']},
@@ -345,10 +347,10 @@ var HW={
    i:'Asset tags plus one room reader',prod:['rfidlabels','fxr90','tc22r']},
  tray:{label:'Tray station',k:'Pharmacy, the hardware',h:'RFID medication tray station',
    p:'A tray of tagged medications is placed in the station and read in one pass. The application compares what was read to the kit list.',
-   i:'RFID tray station on the pharmacy bench',prod:['rfidTray','ds55']},
+   i:'RFID tray station on the pharmacy bench',prod:['rfidTray','ds8288']},
  lbl:{label:'Label printer',k:'Pharmacy, the hardware',h:'Medication label printing',
    p:'Labels printed in pharmacy have to scan at the bedside. Matching printer, label material and scanner is part of the work.',
-   i:'Healthcare label printer',prod:['zq610','zt411r']}
+   i:'Healthcare label printer',prod:['zd411','zt411r']}
 };
 function cardBase(){ $('card-zc').hidden=true; $('card-inst').hidden=false; $('tnav').hidden=true; $('thint').hidden=true; $('card-bar').hidden=true; setCardImg(null); $('card').hidden=false; $('now').hidden=true; }
 function showHW(k){
@@ -759,6 +761,7 @@ function initWorld(){
   function ao(w,d,x,z,o){ var m=new THREE.MeshBasicMaterial({map:aoTex,transparent:true,opacity:o||.6,depthWrite:false});
     var p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m); p.rotation.x=-Math.PI/2; p.position.set(x,.011,z); p.renderOrder=1; scene.add(p); return p; }
   /* softer light: a slightly lower, warmer key with a wide penumbra, so shadows read as daylight and ceiling panels, not a spotlight */
+  var aoTry=0, frameN=0; renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=true;
   renderer.shadowMap.type=THREE.PCFShadowMap; sun.shadow.radius=3.4; sun.intensity=1.06; sun.color.copy(C('#fff0dc'));
   scene.children.forEach(function(o){ if(o.isHemisphereLight) o.intensity*=.9; });
   function cyl(a,b,h,s){ return new THREE.CylinderGeometry(a,b,h,s||12); }
@@ -884,7 +887,9 @@ function initWorld(){
     LV.forEach(function(y){ add(bx(X1-X0+.1,.03,.5),M.deck,(X0+X1)/2,y,Z);
       for(var x2=X0+.25;x2<X1-.1;x2+=.36){ if(sr()<.08) continue; binList.push({x:x2,y:y+.11,z:Z+.02,col:binCols[(sr()*binCols.length)|0]}); } });
     ao(8,1.2,(X0+X1)/2,Z,.5); })();
-  var bins=makeInst(rbx(.3,.19,.36,.02), std('#ffffff',.6), binList);
+  /* bins and medication boxes are a few pixels across and there are hundreds of them: one bevel segment is plenty */
+  function rbxLow(w,h,d,r){ return THREE.RoundedBoxGeometry ? new THREE.RoundedBoxGeometry(w,h,d,1,r) : bx(w,h,d); }
+  var bins=makeInst(rbxLow(.3,.19,.36,.02), std('#ffffff',.6), binList);
   /* bin labels */
   (function(){ var lm=new THREE.InstancedMesh(new THREE.PlaneGeometry(.14,.07), std('#f6f6f3',.7), binList.length);
     binList.forEach(function(b,i){ dummy.position.set(b.x,b.y-.03,b.z+.182); dummy.rotation.set(0,0,0); dummy.scale.set(1,1,1); dummy.updateMatrix(); lm.setMatrixAt(i,dummy.matrix); }); scene.add(lm); })();
@@ -917,7 +922,7 @@ function initWorld(){
     LV.forEach(function(y){ add(bx(X1-X0,.025,.4),M.white,(X0+X1)/2,y,Z);
       for(var x2=X0+.14;x2<X1-.1;x2+=.17){ if(sr()<.1) continue; medList.push({x:x2,y:y+.075,z:Z+.08,col:medCols[(sr()*medCols.length)|0]}); } });
     ao(8,1,(X0+X1)/2,Z,.45); })();
-  var meds=makeInst(rbx(.13,.13,.1,.012), std('#ffffff',.6), medList);
+  var meds=makeInst(rbxLow(.13,.13,.1,.012), std('#ffffff',.6), medList);
   add(rbx(5.6,.9,.85,.03),M.counter,-8.6,.45,-4.6); add(rbx(5.7,.04,.95,.015),M.top,-8.6,.92,-4.6); ao(6.4,1.6,-8.6,-4.6,.5);
   /* RFID tray station on the bench */
   var TRAY=new V3(-9.8,.94,-4.6), trayItems=[], trayG=null, trayGap=null;
@@ -1432,6 +1437,7 @@ function initWorld(){
 
   /* ---------- camera focus ---------- */
   window.__hcFly=function(x,y,z,zoom){ flyTo([x,y,z],zoom,.3); };
+  if(/[?&]debug=1/.test(location.search)) window.__hcDbg={scene:scene,renderer:renderer,camera:camera,hooks:HOOKS};
   var STAGECAM=[{t:[-9.5,1,-2.9],z:1.5},{t:[6.2,1,-3.0],z:1.62}];
   var FOCUS={all:{t:[-1,1,-2.3],z:1.02}, admit:{t:[12.6,1,-4.4],z:2.5}, room:{t:[1.8,1,-5.2],z:2.3}, pharm:{t:[-8.6,1,-4.9],z:2.5}, supply:{t:[-17.4,1,-4.8],z:2.3}, hall:{t:[1.5,1,1.2],z:1.8},
              roomHero:{t:[BED.x+.5,1.0,BED.z],z:3.6,p:1.08,a:.8}, roomMed:{t:[BED.x+.5,1.0,BED.z],z:3.6,p:1.08,a:.8}, station:{t:[8.3,1.1,1.5],z:3.2,p:1.05,a:.7}, door:{t:[DR.room.x-1.5,1.2,DZ+.6],z:2.3}};
@@ -1592,9 +1598,13 @@ function initWorld(){
   }
   function tick(now){
     var rawDt=(now-last)/1000; var dt=Math.min(rawDt,.05); last=now; if(!motionPaused)clock+=dt;
-    if(!QFORCE && rawDt<.25 && clock>5){ perfT+=rawDt; perfN++; if(perfT>2.5){ var avg=perfT/perfN; perfT=0; perfN=0; slowN=avg>.031?slowN+1:0;
-      if(slowN>=2){ slowN=0; if(HOOKS.degrade && HOOKS.degrade()){ } else if(curPR>1){ curPR=Math.max(1,curPR-.25); renderer.setPixelRatio(curPR); onResize(); }
-        else if(!shadowLow){ shadowLow=true; sun.shadow.mapSize.set(1024,1024); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } } } }
+    /* frame pacing: ambient occlusion starts off and comes on once a 2.5 second window averages 51 fps or better. Once on it has to
+       hold 40 fps, or it is dropped for good. Without it, a run below 32 fps steps the pixel ratio and then the shadow map down. */
+    if(!QFORCE && rawDt<.25 && clock>5){ perfT+=rawDt; perfN++; if(perfT>2.5){ var avg=perfT/perfN; perfT=0; perfN=0;
+      if(aoTry===0 && avg<.0195){ aoTry=(HOOKS.upgrade && HOOKS.upgrade())?1:-1; slowN=0; }
+      else slowN=avg>(aoTry===1?.025:.031)?slowN+1:0;
+      if(slowN>=2){ slowN=0; if(HOOKS.degrade && HOOKS.degrade()){ aoTry=-1; } else if(curPR>1){ curPR=Math.max(1,curPR-.25); renderer.setPixelRatio(curPR); onResize(); }
+        else if(!shadowLow){ shadowLow=true; sun.shadow.mapSize.set(1024,1024); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } renderer.shadowMap.needsUpdate=true; } } } }
     dwell[stage]+=dt;
     if(!motionPaused){
     if(tourOn){
@@ -1661,6 +1671,8 @@ function initWorld(){
       camera.position.add(tmpV2); target.copy(tmpV); setZ(tween.z0+(tween.z1-tween.z0)*e); if(tween.p1!=null){ _sph.setFromVector3(tmpV2.subVectors(camera.position,target)); _sph.phi=tween.p0+(tween.p1-tween.p0)*e; if(tween.th1!=null) _sph.theta=tween.th0+(tween.th1-tween.th0)*e; camera.position.copy(target).add(tmpV2.setFromSpherical(_sph)); } if(tween.t>=1) tween=null; }
     if(controls) controls.update(); else camera.lookAt(target);
 
+    /* shadows are redrawn on every other frame, and only once a frame however many passes the pipeline draws */
+    if(((frameN++)&1)===0) renderer.shadowMap.needsUpdate=true;
     if(HOOKS.render) HOOKS.render(); else renderer.render(scene,camera);
 
     /* overlays */
