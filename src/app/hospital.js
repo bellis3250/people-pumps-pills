@@ -55,14 +55,14 @@ var SETTINGS = {
     mobility: 'https://images.go.levata.com/EloquaImages/clients/BarcodesInc/%7B3b344c35-3f71-4e4a-9aaa-7e275837ac63%7D_clinical_mobility_2_hc50.jpeg'
   },
   /* Gated asset: the Levata Healthcare Solution Brief already in File Storage. */
-  briefUrl: WEB+'{bf47c133-3494-4959-b49a-dfaf18bdf09d}_LEVATA_Healthcare_Solution_Brief_3.4.26.pdf',
-  linecardUrl: WEB+'{3a8a953e-78e4-42ca-8446-710519d01598}_Levata_Healthcare_Linecard_3.4.26.pdf',
+  briefUrl: '',
+  linecardUrl: '',
   /* Booking link for a healthcare specialist. Empty = the form collects the request instead. */
   bookingUrl: '',
   privacyUrl: 'https://www.levata.com/privacy-policy',
   /* Eloqua form: build a blank Eloqua form whose field HTML names match "fields", then fill in formName. */
   eloqua: {
-    action: 'https://s365128.t.eloqua.com/e/f2', siteId: '365128', formName: '',
+    action: '', siteId: '', formName: '',
     fields: { firstName:'firstName', company:'company', email:'emailAddress',
               ask:'hcRequest', stage:'hcWorkflow', maxStage:'hcWorkflowsViewed',
               zones:'hcZonesOpened', dwell:'hcDwell', tour:'hcTour', breakIt:'hcScanPointOff',

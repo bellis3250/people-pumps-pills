@@ -3,17 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Explore both sides of a hospital unit with Levata: RFID for equipment, supplies and pharmacy, and clinical mobility at the bedside.">
-<title>Supply room to bedside | Levata Healthcare</title>
+<meta name="description" content="Explore a hospital unit and follow three workflows with Levata: confirming the patient, finding the equipment and verifying the medication.">
+<title>Supply Room to Bedside | Healthcare</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
 <link rel="stylesheet" href="https://use.typekit.net/vxa3zyc.css">
 <link rel="icon" type="image/png" href="https://images.aidc.barcodesinc.com/EloquaImages/clients/BarcodesInc/%7Bbf4cb997-5511-4527-a4a7-2686ce14e871%7D_logos_to_gradient.png">
-<!-- Standalone page: used for development and review. Production on lp.levata.com uses eloqua/eloqua-shell.html, which loads the same app.js and app.css. -->
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta http-equiv="Content-Security-Policy" content="form-action 'none'; object-src 'none'; base-uri 'none'">
+<style>
+html #s2s-root :is(#btn-pb,#gate,#c-chap,#c-chaph,#item-complete-playbook,#q-pb,a[download]) { display:none!important }
+#s2s-root :is(img,video,canvas){-webkit-user-drag:none}
+</style>
+<script>
+  window.S2S_CONFIG={eloqua:{action:'',siteId:'',formName:''},briefUrl:'',linecardUrl:'',bookingUrl:''};
+</script>
 </head>
 <body>
 <div id="s2s-root"></div>
 <script type="module" src="/src/main.js"></script>
+<script>
+const root=document.getElementById('s2s-root');
+root.addEventListener('submit',e=>{ e.preventDefault(); e.stopImmediatePropagation() },true);
+for(const type of ['contextmenu','dragstart']) root.addEventListener(type,e=>{
+  if(e.target.closest('img,video,canvas,svg')) e.preventDefault();
+},true);
+function limitMedia(){
+  for(const v of root.querySelectorAll('video:not([controlslist])')){
+    v.setAttribute('controlslist','nodownload noremoteplayback');
+    v.disablePictureInPicture=true;
+  }
+  const gate=document.getElementById('gate');
+  if(gate) gate.inert=true;
+}
+new MutationObserver(limitMedia).observe(root,{childList:true,subtree:true});
+limitMedia();
+</script>
 </body>
 </html>
